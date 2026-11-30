@@ -6,12 +6,12 @@ Independent classroom prototype for one teacher and one student, hosted with Git
 
 - Four illustrated scenes: Snowy Mountain Village, Santa's Workshop, Festive Food Table and Winter Town Square.
 - 24 interactive positions per scene, with shuffled numbers for each new game.
-- B1, B2, C1 language selector and an initial bank of 34 approved sample challenges.
+- B1, B2, C1 language selector and 60 approved challenges (24 B1, 24 B2 and 12 C1).
 - Teacher + student alternating turns, with live white/red scoring ornaments over the empty tree.
 - Eligibility checks for exchange events, plus teacher-only notes.
 - Teacher-controlled End Session, available at any point, with final score and tree.
 - Classroom mode for two players sharing a single screen.
-- Responsive page with a numbered mobile alternative board.
+- Landscape play on phones, with a rotation prompt in portrait.
 
 ## Important limitations
 
@@ -19,10 +19,16 @@ This is a **classroom prototype** — it is not the complete 2026 Christmas rele
 
 - Remote synchronized play is **not** yet connected to Firebase.
 - There is no public room creation or sharing system.
-- Not all 24 doors can currently have unique approved challenges at each level. More approved content is needed, especially at B2.
+- C1 has 12 approved cards and needs 12 more for a full game.
 - Separate illustrations for the image-description challenges still need approval and installation.
 - Winter Town Square uses a floating advent panel over the scenery rather than 24 native scene windows.
-- The click regions for the four images need hands-on browser testing for alignment at different sizes. Some small-background windows can be hard to read on mobile.
+- Small landscape viewports shrink some Village and Town Square door targets. Two pairs of Festive Food Table hit regions overlap, including one pair involving the wreath. The footer and its feedback are hidden in compact landscape mode.
+
+## Browser tests
+
+Run `python3 tests/run.py` from the repository root with Firefox installed. Set
+`FIREFOX` to the browser executable if the runner cannot find it. The tests use
+a temporary Firefox profile and a local HTTP server.
 
 ## Publishing
 
