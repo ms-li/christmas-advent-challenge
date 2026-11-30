@@ -6,7 +6,7 @@ Independent classroom prototype for one teacher and one student, hosted with Git
 
 - Four illustrated scenes: Snowy Mountain Village, Santa's Workshop, Festive Food Table and Winter Town Square.
 - 24 interactive positions per scene, with shuffled numbers for each new game.
-- B1, B2, C1 language selector and 60 approved challenges (24 B1, 24 B2 and 12 C1).
+- B1, B2, C1 language selector and 72 approved challenges (24 per level).
 - Teacher + student alternating turns, with live white/red scoring ornaments over the empty tree.
 - Eligibility checks for exchange events, plus teacher-only notes.
 - Teacher-controlled End Session, available at any point, with final score and tree.
@@ -19,10 +19,19 @@ This is a **classroom prototype** — it is not the complete 2026 Christmas rele
 
 - Remote synchronized play is **not** yet connected to Firebase.
 - There is no public room creation or sharing system.
-- C1 has 12 approved cards and needs 12 more for a full game.
-- Separate illustrations for the image-description challenges still need approval and installation.
 - Winter Town Square uses a floating advent panel over the scenery rather than 24 native scene windows.
 - Small landscape viewports shrink some Village and Town Square door targets. Two pairs of Festive Food Table hit regions overlap, including one pair involving the wreath. The footer and its feedback are hidden in compact landscape mode.
+
+## Approved picture illustrations
+
+| Level | Card | WebP asset |
+| --- | --- | --- |
+| B1 | The Christmas Disaster | [b1-the-christmas-disaster.webp](images/challenges/b1-the-christmas-disaster.webp) |
+| B1 | The Wrong Delivery | [b1-the-wrong-delivery.webp](images/challenges/b1-the-wrong-delivery.webp) |
+| B2 | Something Is Suspicious | [b2-something-is-suspicious.webp](images/challenges/b2-something-is-suspicious.webp) |
+| B2 | The Festive Video Call | [b2-the-festive-video-call.webp](images/challenges/b2-the-festive-video-call.webp) |
+| C1 | The Unspoken Office Conflict | [c1-the-unspoken-office-conflict.webp](images/challenges/c1-the-unspoken-office-conflict.webp) |
+| C1 | The Problem Nobody Is Mentioning | [c1-the-problem-nobody-is-mentioning.webp](images/challenges/c1-the-problem-nobody-is-mentioning.webp) |
 
 ## Browser tests
 
