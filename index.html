@@ -134,16 +134,28 @@ select,.control{color:#ffe7bb;background:#3a1b1d;border:1px solid #bb996a;border
   #bottom{padding:6px 15px}
 }
 
-/* Tree ornaments: three SVG shapes, individually positioned, animated once */
-#ornaments{position:absolute;z-index:3;pointer-events:none}
-.ornament{display:block;position:absolute;transform:translate(-50%,-50%);width:clamp(16px,2.1vw,32px);height:clamp(16px,2.1vw,32px);filter:drop-shadow(0 1px 3px #07150fee) drop-shadow(0 0 2px #ffe0a088)}
+/* The finale uses a tree close-up cropped from the selected board artwork. */
+#treeReveal{--reveal-padding:clamp(10px,2.4vw,28px);width:min(980px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 16px);padding:0;border:1px solid #bd975d;border-radius:20px;background:#102921;color:var(--ink);box-shadow:0 20px 70px #000b}
+#treeReveal::backdrop{background:#071711ef}
+.revealLayout{display:grid;grid-template-columns:1fr auto;align-items:center;gap:clamp(12px,4vw,48px);padding:var(--reveal-padding)}
+.revealCopy{text-align:center}
+.revealCopy h2{color:#ffe1a5;font-size:clamp(20px,4vw,48px);font-weight:normal;margin:0}
+#revealScore{font:600 clamp(13px,1.8vw,20px) system-ui,sans-serif}
+.revealActions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.revealActions button{min-height:36px}
+#treeFrame{position:relative;overflow:hidden;isolation:isolate;border-radius:12px;box-shadow:0 0 0 1px #bd975d;width:min(47vw,calc((100dvh - 20px - 2 * var(--reveal-padding)) * var(--crop-ratio)))}
+#treeArt{position:absolute;max-width:none}
+#ornaments{position:absolute;pointer-events:none;container-type:inline-size}
+@media (orientation:portrait){.revealLayout{grid-template-columns:1fr;justify-items:center}#treeFrame{width:min(78vw,calc(60dvh * var(--crop-ratio)))}}
+@media (orientation:landscape) and (max-height:400px){.revealActions button{font-size:12px;padding:5px 8px}}
+.ornament{display:block;position:absolute;transform:translate(-50%,-50%);width:min(clamp(21px,2.75vw,42px),var(--fit));height:auto;aspect-ratio:1;filter:drop-shadow(0 1px 3px #07150fee) drop-shadow(0 0 2px #ffe0a088)}
 .ornament svg{width:100%;height:100%;display:block;overflow:visible}
 .ornament.teacher{color:#fffdf7}
 .ornament.student{color:#a51637}
-.ornament.new{animation:ornamentArrive .55s cubic-bezier(.2,1.1,.4,1) both}
+.ornament.new{animation:ornamentArrive .55s cubic-bezier(.2,1.1,.4,1) var(--delay) both}
 @keyframes ornamentArrive{0%{opacity:0;transform:translate(-50%,-90%) scale(.15) rotate(-22deg)}65%{opacity:1;transform:translate(-50%,-48%) scale(1.16) rotate(7deg)}100%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0)}}
 @media(prefers-reduced-motion:reduce){.ornament.new{animation:none}}
-@media(orientation:landscape) and (max-height:600px){.ornament{width:clamp(12px,1.7vw,22px);height:clamp(12px,1.7vw,22px)}}
+@media(orientation:landscape) and (max-height:600px){.ornament{width:min(clamp(16px,2.25vw,29px),var(--fit))}}
 @media(max-width:700px){#bottom #message{display:none}#bottom #footerNext{max-width:70%}}
 </style></head>
 <body><header><h1>❄ Christmas Advent Challenge</h1><div class="controls">
@@ -152,9 +164,25 @@ select,.control{color:#ffe7bb;background:#3a1b1d;border:1px solid #bb996a;border
 <button class="control selected" id="classroom">Classroom ✓</button><button class="control" id="new">New Game</button><button class="control danger" id="end">End Session</button>
 </div></header>
 <div class="line"><span><strong id="turn">Teacher's turn</strong> · Find door <strong id="nextDoor">1</strong></span><div class="scores"><span>⚪ Teacher: <strong id="ts">0</strong></span><span>🔴 Student: <strong id="ss">0</strong></span><span><strong id="doors">0</strong>/24 opened</span></div></div>
-<main id="sceneWrap"><section id="scene" data-theme="village" aria-label="Christmas advent board and shared scoring tree"><div id="winterPanels" aria-hidden="true"><div class="winterPanel left"></div><div class="winterPanel right"></div></div><div id="hotspots"></div><div id="ornaments"></div></section></main>
+<main id="sceneWrap"><section id="scene" data-theme="village" aria-label="Christmas advent board and shared scoring tree"><div id="winterPanels" aria-hidden="true"><div class="winterPanel left"></div><div class="winterPanel right"></div></div><div id="hotspots"></div></section></main>
 <div id="rotateNotice"><div class="rotateIcon" aria-hidden="true">↻</div><strong>Turn your phone sideways</strong><span>The Advent village is designed for landscape play.</span></div>
 <div id="bottom"><strong id="footerNext" aria-live="polite">Find door 1 next</strong><p id="message">Classroom mode: two players share one screen. Find door 1 to begin.</p><button id="help">How to play</button></div>
+<dialog id="treeReveal" aria-labelledby="revealTitle" aria-describedby="revealScore">
+  <div class="revealLayout">
+    <div class="revealCopy">
+      <h2 id="revealTitle">Our Christmas tree</h2>
+      <p id="revealScore"></p>
+      <div class="revealActions">
+        <button class="control" id="replayReveal">Replay reveal</button>
+        <button class="control" id="backToResults">Back to results</button>
+        <button class="control" id="newFromReveal">New game</button>
+      </div>
+    </div>
+    <div id="treeFrame" role="img" aria-label="Christmas tree decorated with white Teacher and red Student ornaments">
+      <img id="treeArt" alt=""><div id="ornaments" aria-hidden="true"></div>
+    </div>
+  </div>
+</dialog>
 <div id="modal" hidden><section class="dialog" id="dialog" role="dialog" aria-modal="true" aria-label="Christmas challenge"></section></div>
 <script>
 const BANK=[
@@ -257,7 +285,13 @@ village:[
 workshop:[...Array(4)].flatMap((_,r)=>[...Array(6)].map((_,c)=>[33+c*10.8,30+r*12,8.8,10])),
 food:[[38.43,32.13,7.4,9.5],[50.84,31,7.4,9.5],[64.61,31,7.4,9.5],[79.39,33.37,7.4,9.5],[32.69,41.83,7.4,9.5],[42.82,43.18,7.4,9.5],[54.39,42.84,7.4,9.5],[68.75,44.64,15,18],[83.11,43.86,7.4,9.5],[29.05,52.54,7.4,9.5],[37.42,54.23,7.4,9.5],[47.3,54.79,7.4,9.5],[57.09,55.02,7.4,9.5],[65.29,61.56,7.4,9.5],[84.88,54.68,7.4,9.5],[33.02,65.84,7.4,9.5],[44.09,65.28,7.4,9.5],[55.41,65.28,7.4,9.5],[75.84,69.45,7.4,9.5],[85.9,70.46,7.4,9.5],[33.53,76.78,7.4,9.5],[44.59,76.66,7.4,9.5],[55.41,77.11,7.4,9.5],[66.39,73.62,7.4,9.5]],
 winter:[...Array(4)].flatMap((_,r)=>[...Array(6)].map((_,c)=>[7.7+c*6.3+(c>2?53:0),37+r*12.8,5.3,9.5]))};
-const TREE={village:[69,14,25,78],workshop:[4.7,17,24,68],food:[2,7,28,75],winter:[36,20,31,71]};
+// Tree and crop rectangles are percentages of each scene image.
+const TREES={
+ village:{image:"mountain-village-clean.png",ratio:1672/941,crop:[60,9,40,89],tree:[63,16,34,75]},
+ workshop:{image:"santas-workshop-clean.png",ratio:4/3,crop:[0,12,40,82],tree:[2,18,30,62]},
+ food:{image:"festive-food-table-clean.png",ratio:1447/1087,crop:[0,12,33,66],tree:[2,19,25,49]},
+ winter:{image:"winter-town-square-clean.png",ratio:4/3,crop:[26,10,49,82],tree:[33,19,34,61]}
+};
 const $=id=>document.getElementById(id);
 const shuffle=(arr)=>{arr=[...arr];for(let i=arr.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr};
 const DOOR_COUNT=24;
@@ -288,35 +322,59 @@ function selectTask(){
  return shuffle(candidates.filter(task=>timesUsed(task)===min))[0];
 }
 
-function makeOrnamentSpots(){
- // Compact triangular lattice: no overlapping random clusters.
- const spots=[];
+function ornamentLayout(ornaments, aspect){
+ // Fill a triangular branch grid from the most widely separated points first.
+ const available=[];
  for(let row=0;row<8;row++){
-  const count=2+row,y=14+row*10.3,width=18+row*10.3;
-  for(let col=0;col<count;col++)
-   spots.push([50-width/2+(col+.5)*width/count,y]);
- }
- return spots;
-}
-const ornamentSlots=makeOrnamentSpots();
-function spreadSlotOrder(){
- // Greedy farthest-first ordering distributes early awards over the WHOLE tree.
- // Stable shuffled tie-breaking avoids a mechanical top-to-bottom decoration pattern.
- const remaining=shuffle(Array.from({length:ornamentSlots.length},(_,i)=>i));
- const chosen=[],distance=(a,b)=>{
-  const dx=(a[0]-b[0])*.85,dy=a[1]-b[1];
-  return dx*dx+dy*dy;
- };
- while(remaining.length){
-  let best=0,bestScore=-1;
-  for(let i=0;i<remaining.length;i++){
-   const point=ornamentSlots[remaining[i]];
-   const score=chosen.length?Math.min(...chosen.map(id=>distance(point,ornamentSlots[id]))):0;
-   if(score>bestScore){best=i;bestScore=score}
+  const count=2+row,y=13+row*11,width=15+row*10;
+  for(let col=0;col<count;col++){
+   available.push([50-width/2+(col+.5)*width/count,y]);
   }
-  chosen.push(remaining.splice(best,1)[0]);
  }
- return chosen;
+ const distance=(a,b)=>Math.hypot(a[0]-b[0],(a[1]-b[1])/aspect);
+ const slots=[];
+ let spacing=Infinity;
+ while(slots.length<ornaments.length){
+  const distances=available.map(point=>slots.length
+   ?Math.min(...slots.map(slot=>distance(point,slot)))
+   :-distance(point,[50,50]));
+  const index=distances.indexOf(Math.max(...distances));
+  if(slots.length)spacing=Math.min(spacing,distances[index]);
+  slots.push(available.splice(index,1)[0]);
+ }
+
+ // Start by alternating owners in the spread order. Swap colors in-place
+ // until no single swap improves the balance across both axes.
+ const total=ornaments.length;
+ const white=ornaments.filter(piece=>piece.owner===0).length;
+ const owners=slots.map((_,i)=>Math.floor((i+1)*white/total)>Math.floor(i*white/total)?0:1);
+ const halves=[0,1].flatMap(axis=>[false,true].map(high=>
+  slots.map((point,index)=>({point,index}))
+   .filter(({point})=>high?point[axis]>50:point[axis]<50).map(({index})=>index)
+ ));
+ const imbalance=()=>halves.reduce((sum,half)=>{
+  const count=half.filter(index=>owners[index]===0).length;
+  const missingColor=white>=2&&total-white>=2&&half.length>=2
+   &&(count===0||count===half.length);
+  return sum+(count-half.length*white/total)**2+(missingColor?2:0);
+ },0);
+ const swap=(a,b)=>{[owners[a],owners[b]]=[owners[b],owners[a]]};
+ let score=total?imbalance():0;
+ for(let improved=true;improved;){
+  improved=false;
+  for(let a=0;a<total;a++){
+   for(let b=a+1;b<total;b++){
+    if(owners[a]===owners[b])continue;
+    swap(a,b);
+    const next=imbalance();
+    if(next<score-1e-8){score=next;improved=true}
+    else swap(a,b);
+   }
+  }
+ }
+ const byOwner=[0,1].map(owner=>ornaments.filter(piece=>piece.owner===owner));
+ const assignments=new Map(slots.map((point,i)=>[byOwner[owners[i]].shift().id,point]));
+ return {assignments,fit:Math.min(23,spacing*.98)};
 }
 function doorNumber(theme,index){
  if(theme!=="food")return state.numbers[index];
@@ -338,11 +396,9 @@ function ornamentSVG(shape){
 }
 function syncScores(){state.scores=[0,1].map(p=>state.ornaments.filter(o=>o.owner===p).length)}
 function addOrnament(player){
- const used=new Set(state.ornaments.map(o=>o.slot));
- const free=state.slotOrder.find(i=>!used.has(i));
  const id=++state.nextOrnamentId;
- state.ornaments.push({id,owner:player,shape:SHAPES[Math.floor(Math.random()*3)],slot:free===undefined?state.ornaments.length%ornamentSlots.length:free});
- state.animatedIds.push(id);syncScores();
+ state.ornaments.push({id,owner:player,shape:SHAPES[Math.floor(Math.random()*SHAPES.length)]});
+ syncScores();
 }
 function giveOrnament(from,to){
  const possible=state.ornaments.filter(o=>o.owner===from);
@@ -359,19 +415,50 @@ function exchangeOrnaments(player){
  syncScores();return true;
 }
 function drawOrnaments(){
- const b=$("ornaments");b.replaceChildren();
- const [x,y,w,h]=TREE[$("theme").value];
- Object.assign(b.style,{left:x+"%",top:y+"%",width:w+"%",height:h+"%"});
- const fresh=new Set(state.animatedIds);
- for(const o of state.ornaments){
-  const [px,py]=ornamentSlots[o.slot%ornamentSlots.length];
+ const {image,ratio,crop:[cx,cy,cw,ch],tree:[x,y,w,h]}=TREES[$("theme").value];
+ const frame=$("treeFrame"),art=$("treeArt"),layer=$("ornaments");
+ const cropRatio=ratio*cw/ch;
+ frame.style.aspectRatio=cropRatio;
+ frame.style.setProperty("--crop-ratio",cropRatio);
+ art.src=image;
+ Object.assign(art.style,{left:-100*cx/cw+"%",top:-100*cy/ch+"%",width:10000/cw+"%",height:10000/ch+"%"});
+ Object.assign(layer.style,{left:100*(x-cx)/cw+"%",top:100*(y-cy)/ch+"%",width:100*w/cw+"%",height:100*h/ch+"%"});
+
+ const {assignments,fit}=ornamentLayout(state.ornaments,ratio*w/h);
+ const ordered=[...state.ornaments].sort((a,b)=>assignments.get(a.id)[1]-assignments.get(b.id)[1]);
+ const step=Math.min(145,2200/Math.max(1,ordered.length-1));
+ layer.replaceChildren();
+ ordered.forEach((ornament,index)=>{
+  const [px,py]=assignments.get(ornament.id);
   const el=document.createElement("span");
-  el.className="ornament "+(o.owner===0?"teacher":"student")+(fresh.has(o.id)?" new":"");
-  el.style.left=px+"%";el.style.top=py+"%";
-  el.title=(o.owner===0?"Teacher":"Student")+" · "+o.shape;
-  el.append(ornamentSVG(o.shape));b.append(el);
- }
- state.animatedIds=[];
+  el.className="ornament new "+(ornament.owner===0?"teacher":"student");
+  el.dataset.ornamentId=ornament.id;
+  el.style.left=px+"%";
+  el.style.top=py+"%";
+  el.style.setProperty("--fit",fit+"cqw");
+  el.style.setProperty("--delay",index*step+"ms");
+  el.append(ornamentSVG(ornament.shape));
+  layer.append(el);
+ });
+}
+function clearReveal(){
+ $("treeReveal").close();
+ $("ornaments").replaceChildren();
+}
+function showTreeReveal(){
+ $("revealScore").textContent=scoreSummary();
+ $("modal").hidden=true;
+ drawOrnaments();
+ $("treeReveal").showModal();
+ $("replayReveal").focus();
+}
+function backToResults(){
+ clearReveal();
+ showModal();
+ $("seeTree").focus();
+}
+function scoreSummary(){
+ return "Teacher "+state.scores[0]+" · Student "+state.scores[1];
 }
 function fitScene(){
   const scene=$("scene"),wrap=$("sceneWrap");
@@ -411,7 +498,6 @@ function render(){
   button.onclick=()=>openDoor(index);
   wrap.append(button);
  });
- drawOrnaments();
  fitScene();
 }
 function showModal(){const m=$("modal");m.hidden=false}
@@ -489,20 +575,28 @@ function startNew(){
   level.value=state.level;
   return;
  }
+ const ended=state?.ended;
+ clearReveal();
  state={
-  level:level.value,turn:0,scores:[0,0],ornaments:[],nextOrnamentId:0,animatedIds:[],
-  slotOrder:spreadSlotOrder(),opened:[],used:[],
+  level:level.value,turn:0,scores:[0,0],ornaments:[],nextOrnamentId:0,
+  opened:[],used:[],
   numbers:shuffle(Array.from({length:DOOR_COUNT},(_,i)=>i+1)),ended:false,active:null
  };
  $("message").textContent="Classroom mode: two players share one screen. Choose a door to begin.";
  hideModal();
+ if(ended)$("new").focus();
 }
-function finale(automatic=false){if(state.active!==null)return;if(!automatic&&!confirm("End this lesson and reveal the results?"))return;state.ended=true;render();const d=$("dialog");d.replaceChildren();const box=document.createElement("div");box.id="finish";const h=document.createElement("h2");h.className="finalTitle";h.textContent="✧ Christmas Grand Finale ✧";
-const p=document.createElement("p");p.textContent=state.opened.length+" of "+DOOR_COUNT+" doors opened";const s=document.createElement("h2");s.textContent="⚪ "+state.scores[0]+" : "+state.scores[1]+" 🔴";
+function finale(automatic=false){if(state.active!==null)return;if(state.ended){showModal();$("seeTree").focus();return;}if(!automatic&&!confirm("End this lesson and reveal the results?"))return;state.ended=true;render();const d=$("dialog");d.replaceChildren();const box=document.createElement("div");box.id="finish";const h=document.createElement("h2");h.className="finalTitle";h.textContent="✧ Christmas Grand Finale ✧";
+const p=document.createElement("p");p.textContent=state.opened.length+" of "+DOOR_COUNT+" doors opened";const s=document.createElement("h2");s.textContent=scoreSummary();
 const w=document.createElement("h2");w.textContent=state.scores[0]===state.scores[1]?"A festive draw!":state.scores[0]>state.scores[1]?"Teacher wins!":"Student wins!";
 const c=document.createElement("p");c.textContent="Our tree holds every decoration earned this session. Merry Christmas!";
-const a=document.createElement("div");a.className="actions";a.style.justifyContent="center";a.append(actionButton("See our decorated tree",hideModal),actionButton("New game",()=>{hideModal();startNew()},"alt"));box.append(h,p,s,w,c,a);d.append(box);showModal()}
-$("new").onclick=startNew;$("end").onclick=()=>finale();$("level").onchange=()=>startNew();$("theme").onchange=render;window.addEventListener("resize",fitScene);window.addEventListener("orientationchange",()=>requestAnimationFrame(fitScene));$("classroom").onclick=()=>alert("Classroom mode is active. Both players use one screen. This Christmas prototype does not yet include remote synchronized rooms.");$("help").onclick=()=>alert("Take turns choosing a door. Speak, solve, or negotiate the revealed challenge. Players decide whether to award decorations. White is the teacher, dark red is the student. Click End Session at any time. This is a classroom prototype using the approved sample questions only.");
+const a=document.createElement("div");a.className="actions";a.style.justifyContent="center";const seeTree=actionButton("See our decorated tree",showTreeReveal);seeTree.id="seeTree";
+a.append(seeTree,actionButton("New game",startNew,"alt"));box.append(h,p,s,w,c,a);d.append(box);showModal();seeTree.focus()}
+$("replayReveal").onclick=drawOrnaments;
+$("backToResults").onclick=backToResults;
+$("newFromReveal").onclick=startNew;
+$("treeReveal").oncancel=event=>{event.preventDefault();backToResults()};
+$("new").onclick=startNew;$("end").onclick=()=>finale();$("level").onchange=()=>startNew();$("theme").onchange=()=>{render();if($("treeReveal").open)drawOrnaments()};window.addEventListener("resize",fitScene);window.addEventListener("orientationchange",()=>requestAnimationFrame(fitScene));$("classroom").onclick=()=>alert("Classroom mode is active. Both players use one screen. This Christmas prototype does not yet include remote synchronized rooms.");$("help").onclick=()=>alert("Take turns choosing a door. Speak, solve, or negotiate the revealed challenge. Players decide whether to award decorations. White is the teacher, dark red is the student. Click End Session at any time. This is a classroom prototype using the approved sample questions only.");
 window.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("modal").hidden&&!state.ended){hideModal()}});
 startNew();
 </script></body></html>
