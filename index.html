@@ -51,6 +51,7 @@ select,.control{color:#ffe7bb;background:#3a1b1d;border:1px solid #bb996a;border
 #modal .dialog h2{color:#682034;font-size:clamp(24px,3vw,36px);margin:6px 0 14px;line-height:1.12;overflow-wrap:break-word;padding-right:24px}
 #modal .dialog .type{text-transform:uppercase;color:#816474;font:700 12px system-ui,sans-serif;letter-spacing:.08em}
 #modal .dialog .question{color:#252632;font-size:clamp(19px,2.2vw,26px);line-height:1.48;white-space:pre-line}
+#modal .dialog .pictureCard img{display:block;width:auto;height:auto;max-width:100%;max-height:46dvh;margin:0 auto;border-radius:8px}
 #modal .dialog .teacherNotes{background:rgba(250,252,255,.88);color:#252632;font:14px/1.5 system-ui,sans-serif;border-radius:9px;padding:12px 15px;margin:15px 0 3px}
 .teacherNotes strong{display:block;color:#692233;margin-bottom:5px}
 .teacherNotes > div{white-space:pre-line}
@@ -111,6 +112,9 @@ select,.control{color:#ffe7bb;background:#3a1b1d;border:1px solid #bb996a;border
   #modal .dialog h2{font-size:clamp(20px,3.5vw,28px);margin:3px 0 8px}
   #modal .dialog .type{font-size:10px}
   #modal .dialog .question{font-size:clamp(15px,2.15vw,18px);line-height:1.38;margin:9px 0}
+  #modal .dialog .pictureCard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:14px}
+  #modal .dialog .pictureCard img{max-height:56dvh}
+  #modal .dialog .pictureCard .question{margin:0}
   #modal .dialog .teacherNotes{padding:8px 11px;margin:10px 0 3px;font-size:12px}
   #modal .dialog .actions{margin-top:10px;gap:6px}
   #modal .dialog .actions button{font-size:clamp(10px,1.6vw,12px);min-height:38px;padding:5px 6px}
@@ -227,6 +231,20 @@ const BANK=[
 ["B1","dilemma","The Christmas Survival Kit","Imagine you are spending Christmas in a small mountain cottage. Heavy snow arrives, and you cannot leave for two days. You have food and heating, but no internet.\n\nYou can take THREE things:\n\nA. A board game\nB. A box of chocolates\nC. A good book\nD. A guitar\nE. A collection of Christmas films\nF. A bottle of wine\n\nChoose three and explain your reasons.","No correct answer. Encourage ‘I'd choose...’, ‘We could...’, ‘I'd rather...’ and simple reasons. No additional opponent task."],
 ["B1","conf","Christmas in 2040","Imagine Christmas in the year 2040.\n\nWhich of these things do you think will happen?\n\nA. Robots will prepare Christmas dinner.\nB. AI will choose most Christmas presents.\nC. People will travel less and celebrate Christmas online.\nD. Traditional Christmas markets will still be popular.\n\nChoose TWO predictions. Explain why you think they will or won't happen. Which change would you welcome?","Practise will / won't for predictions and straightforward opinions. Optional follow-up: ‘Which Christmas tradition will never disappear?’"]
 ];
+const PICTURE_ILLUSTRATIONS={
+ "B1":{
+  "The Christmas Disaster":["images/challenges/b1-the-christmas-disaster.webp","People gathered in a decorated room at a Christmas party."],
+  "The Wrong Delivery":["images/challenges/b1-the-wrong-delivery.webp","A delivery worker holding a bundled load at an apartment entrance, with a truck outside."]
+ },
+ "B2":{
+  "Something Is Suspicious":["images/challenges/b2-something-is-suspicious.webp","An office with Christmas decorations and party food."],
+  "The Festive Video Call":["images/challenges/b2-the-festive-video-call.webp","A holiday video call with a standing participant and coworkers on screen."]
+ },
+ "C1":{
+  "The Unspoken Office Conflict":["images/challenges/c1-the-unspoken-office-conflict.webp","Coworkers seated around a candlelit table at a holiday dinner."],
+  "The Problem Nobody Is Mentioning":["images/challenges/c1-the-problem-nobody-is-mentioning.webp","Coworkers posing together in a decorated office."]
+ }
+};
 const CATS={conf:"Christmas Confessions",brain:"Festive Brain Teasers",picture:"What's Happening?",dilemma:"Christmas Dilemmas",word:"Word Detective",luck:"Lucky Doors"};
 // Coordinates are percentages of the 1648 × 928 approved scene. One and only one point per Advent door.
 const POS={
@@ -412,8 +430,13 @@ function openDoor(index){
  const close=document.createElement("button");close.type="button";close.className="modalClose";close.textContent="×";close.setAttribute("aria-label","Close challenge; keep door closed");close.onclick=hideModal;d.append(close);
  const c=document.createElement("div");c.className="type";c.textContent=CATS[task[1]]+" · "+state.level+" · Door "+number;
  const title=document.createElement("h2");title.textContent=task[2];
- const q=document.createElement("p");q.className="question";q.textContent=task[3];d.append(c,title,q);
- if(task[1]==="picture"){const n=document.createElement("p");n.className="reminder";n.textContent="Picture illustration still pending; teacher guidance describes the intended picture.";d.append(n)}
+ const q=document.createElement("p");q.className="question";q.textContent=task[3];d.append(c,title);
+ const illustration=task[1]==="picture" ? PICTURE_ILLUSTRATIONS[task[0]]?.[task[2]] : undefined;
+ if(illustration){
+   const pictureCard=document.createElement("div");pictureCard.className="pictureCard";
+   const image=document.createElement("img");[image.src,image.alt]=illustration;
+   pictureCard.append(image,q);d.append(pictureCard);
+ }else d.append(q);
  const teacherTurn=state.turn===0;
  if(teacherTurn){const notes=document.createElement("div");notes.className="teacherNotes";const heading=document.createElement("strong");heading.textContent="Teacher notes / answer";const body=document.createElement("div");body.textContent=task[4];notes.append(heading,body);d.append(notes)}
  const a=document.createElement("div");a.className="actions";a.style.setProperty("--action-count",teacherTurn?"3":"2");

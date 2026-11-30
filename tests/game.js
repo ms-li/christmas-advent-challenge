@@ -1,4 +1,13 @@
 const results = [];
+const pictures = [
+  ["B1", "The Christmas Disaster", "b1-the-christmas-disaster.webp", 1536, 1024],
+  ["B1", "The Wrong Delivery", "b1-the-wrong-delivery.webp", 1536, 1024],
+  ["B2", "Something Is Suspicious", "b2-something-is-suspicious.webp", 1536, 1024],
+  ["B2", "The Festive Video Call", "b2-the-festive-video-call.webp", 1448, 1086],
+  ["C1", "The Unspoken Office Conflict", "c1-the-unspoken-office-conflict.webp", 1670, 941],
+  ["C1", "The Problem Nobody Is Mentioning", "c1-the-problem-nobody-is-mentioning.webp", 1672, 941],
+];
+
 
 function equal(actual, expected) {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -67,7 +76,11 @@ function fullGame(win, level, award) {
     g.door(number);
     equal(g.get("modal").hidden, false);
     equal(g.doc.querySelector(".type").textContent.endsWith(` · ${level} · Door ${number}`), true);
-    seen.push(g.doc.querySelector("#dialog h2").textContent);
+    const title = g.doc.querySelector("#dialog h2").textContent;
+    seen.push(title);
+    const picture = pictures.find(([cardLevel, cardTitle]) => cardLevel === level && cardTitle === title);
+    equal(g.doc.querySelector("#dialog img")?.getAttribute("src"),
+      picture ? "images/challenges/" + picture[2] : undefined);
     equal(Boolean(g.doc.querySelector(".teacherNotes")), number % 2 === 1);
     if (number === 1) {
       g.action("Cancel — keep door closed");
@@ -134,6 +147,54 @@ async function main() {
   await check("B2: complete game with awards and automatic finale", win => fullGame(win, "B2", true));
   await check("C1: 24 unique cards and automatic finale without discretionary awards", win => fullGame(win, "C1", false));
   await check("C1: complete game with awards and automatic finale", win => fullGame(win, "C1", true));
+
+  for (const [width, height] of [[1200, 800], [568, 320]]) {
+    await check(`All six picture cards load and remain playable at ${width} × ${height}`, async (win, iframe) => {
+      iframe.style.width = width + "px";
+      iframe.style.height = height + "px";
+      for (const [level, title, filename, imageWidth, imageHeight] of pictures) {
+        const g = game(win);
+        g.select("level", level);
+        const cardMatch = `task[0] === ${JSON.stringify(level)} && task[2] === ${JSON.stringify(title)}`;
+        const [, category, , prompt, guidance] = win.eval(`BANK.find(task => ${cardMatch})`);
+        equal(category, "picture");
+        for (const turn of [0, 1]) {
+          g.get("new").click();
+          win.eval(`state.turn = ${turn}; state.used = BANK.filter(task => !(${cardMatch}))`);
+          g.door(1);
+          const dialog = g.get("dialog");
+          const question = dialog.querySelector(".question");
+          const image = dialog.querySelector("img");
+          equal(dialog.querySelector("h2").textContent, title);
+          equal(question.textContent, prompt);
+          equal(dialog.querySelector(".teacherNotes > div")?.textContent, turn === 0 ? guidance : undefined);
+          equal(image.getAttribute("src"), "images/challenges/" + filename);
+          equal(Boolean(image.alt.trim()), true);
+          await image.decode();
+          equal([image.naturalWidth, image.naturalHeight], [imageWidth, imageHeight]);
+
+          const bounds = dialog.getBoundingClientRect();
+          const picture = image.getBoundingClientRect();
+          const instructions = question.getBoundingClientRect();
+          equal(picture.width >= (width === 568 ? 200 : 400), true);
+          equal(Math.abs(picture.width / picture.height - imageWidth / imageHeight) < 0.01, true);
+          equal(picture.left >= bounds.left && picture.right <= bounds.right, true);
+          equal(picture.top >= bounds.top && picture.bottom <= bounds.bottom, true);
+          equal(instructions.bottom <= bounds.bottom, true);
+          equal(width === 568 ? picture.right <= instructions.left : picture.bottom <= instructions.top, true);
+          equal(dialog.scrollWidth <= dialog.clientWidth, true);
+
+          const award = dialog.querySelector(".actions .award");
+          award.scrollIntoView({block:"nearest"});
+          const button = award.getBoundingClientRect();
+          equal(g.doc.elementFromPoint(button.x + button.width / 2, button.y + button.height / 2) === award, true);
+          g.action("Award 1 decoration");
+          equal(g.next(), 2);
+          equal(g.scores(), turn === 0 ? [1,0] : [0,1]);
+        }
+      }
+    });
+  }
 
   await check("C1: exact approved wording of all three revised prompts", win => {
     for (const [title, prompt] of [
