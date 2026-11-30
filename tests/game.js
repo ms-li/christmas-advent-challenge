@@ -26,7 +26,7 @@ async function check(name, run) {
     await run(iframe.contentWindow, iframe);
     results.push("PASS " + name);
   } catch (error) {
-    results.push("FAIL " + name + "\n" + error.stack);
+    results.push("FAIL " + name + "\n" + error.message + "\n" + error.stack);
   } finally {
     iframe.remove();
   }
@@ -55,9 +55,30 @@ function game(win, seed=42) {
     doc, get, numbers, select, action,
     scores: () => [Number(get("ts").textContent), Number(get("ss").textContent)],
     door: number => doc.querySelectorAll(".hotspot")[numbers().indexOf(number)].click(),
-    decorationOwners: () => [...doc.querySelectorAll(".ornament")].map(el => el.classList[1]),
+    pieces: () => win.eval("JSON.parse(JSON.stringify(state.ornaments))"),
+    decorationOwners: () => win.eval('state.ornaments.map(piece => piece.owner === 0 ? "teacher" : "student")'),
     next: () => Number(get("nextDoor").textContent),
   };
+}
+
+function checkOwnership(g) {
+  const pieces = g.pieces();
+  equal(g.scores(), [0,1].map(owner => pieces.filter(piece => piece.owner === owner).length));
+  equal(new Set(pieces.map(piece => piece.id)).size, pieces.length);
+  if (!g.get("treeReveal").open) equal(g.doc.querySelectorAll(".ornament").length, 0);
+}
+
+function checkRevealed(g) {
+  equal(g.get("treeReveal").open, true);
+  const elements = [...g.doc.querySelectorAll(".ornament")];
+  const pieces = g.pieces();
+  equal(elements.length, pieces.length);
+  equal(new Set(elements.map(el => el.dataset.ornamentId)).size, elements.length);
+  for (const el of elements) {
+    const piece = pieces.find(item => item.id === Number(el.dataset.ornamentId));
+    equal(el.classList.contains(piece.owner === 0 ? "teacher" : "student"), true);
+  }
+  checkOwnership(g);
 }
 
 function fullGame(win, level, award) {
@@ -102,7 +123,7 @@ function fullGame(win, level, award) {
     const choice = award && awardButton ? awardButton : noAward || actions[0];
     choice.click();
     equal(Number(g.get("doors").textContent), number);
-    equal(g.doc.querySelectorAll(".ornament").length, g.scores().reduce((a,b) => a+b));
+    checkOwnership(g);
     equal(g.get("modal").hidden, number !== 24);
   }
   equal(seen.sort(), expected.sort());
@@ -110,6 +131,7 @@ function fullGame(win, level, award) {
   equal(g.get("finish").querySelector("p").textContent, "24 of 24 doors opened");
   g.action("See our decorated tree");
   equal(g.get("modal").hidden, true);
+  checkRevealed(g);
   equal([...g.doc.querySelectorAll(".hotspot")].every(el => el.disabled), true);
   g.get("new").click();
   equal(g.scores(), [0,0]);
@@ -117,12 +139,12 @@ function fullGame(win, level, award) {
   equal(g.get("doors").textContent, "0");
 }
 
-function luckyCard(win, type, decorations) {
+function luckyCard(win, type, decorations, turn = 0) {
   const g = game(win);
   const level = win.eval(`BANK.find(task => task[5] === "${type}")[0]`);
   g.select("level", level);
   // Seed the previous awards and leave one Lucky card so each outcome is reproducible.
-  win.eval(`state.used = BANK.filter(task => task[5] !== "${type}");
+  win.eval(`state.turn = ${turn}; state.used = BANK.filter(task => task[5] !== "${type}");
     ${JSON.stringify(decorations)}.forEach(addOrnament)`);
   g.door(1);
   return g;
@@ -140,7 +162,45 @@ function c1Card(win, title, {turn = 0, decorations = []} = {}) {
   return g;
 }
 
+function equallySpread(g) {
+  for (const color of ["teacher","student"]) {
+    const elements = [...g.doc.querySelectorAll(".ornament." + color)];
+    for (const property of ["left","top"]) {
+      const coordinates = elements.map(el => parseFloat(el.style[property]));
+      if (!(Math.min(...coordinates) < 50 && Math.max(...coordinates) > 50)) {
+        throw new Error(`${g.get("theme").value} ${color} ${property}: ${coordinates}`);
+      }
+    }
+  }
+}
+
+function revealFits(win, g, minimumSize) {
+  const frame = g.get("treeFrame").getBoundingClientRect();
+  const dialog = g.get("treeReveal");
+  if (dialog.scrollHeight > dialog.clientHeight + 1) {
+    throw new Error(`${g.get("theme").value}: dialog content ${dialog.scrollHeight}px, visible ${dialog.clientHeight}px, tree ${frame.width} × ${frame.height}`);
+  }
+  equal(frame.left >= 0 && frame.right <= win.innerWidth && frame.top >= 0 && frame.bottom <= win.innerHeight, true);
+  const pieces = [...g.doc.querySelectorAll(".ornament")].map(el => el.getBoundingClientRect());
+  for (const [index,piece] of pieces.entries()) {
+    if (piece.width < minimumSize) throw new Error(`${g.get("theme").value}: ornament ${piece.width}px, expected ${minimumSize}px`);
+    equal(piece.left >= frame.left && piece.right <= frame.right && piece.top >= frame.top && piece.bottom <= frame.bottom, true);
+    for (const other of pieces.slice(0,index)) {
+      equal(Math.hypot(piece.x - other.x,piece.y - other.y) >= piece.width - 1, true);
+    }
+  }
+  for (const button of dialog.querySelectorAll("button")) {
+    const rect = button.getBoundingClientRect();
+    equal(g.doc.elementFromPoint(rect.x + rect.width/2, rect.y + rect.height/2) === button, true);
+  }
+}
+
+const reducedMotion = location.search === "?reduced-motion";
+
 async function main() {
+  await check("Firefox motion preference matches the requested test mode", win => {
+    equal(win.matchMedia("(prefers-reduced-motion: reduce)").matches, reducedMotion);
+  });
   await check("B1: 24 unique cards in door order, alternating turns and teacher notes", win => fullGame(win, "B1", false));
   await check("B2: 24 unique cards in door order, alternating turns and teacher notes", win => fullGame(win, "B2", false));
   await check("B1: complete game with awards and automatic finale", win => fullGame(win, "B1", true));
@@ -239,11 +299,12 @@ async function main() {
       const opponent = 1 - turn;
       const g = c1Card(win, title, {turn, decorations: [opponent]});
       equal(g.doc.querySelector(".actions .award").disabled, false);
-      const position = g.doc.querySelector(".ornament").style.cssText;
+      const [piece] = g.pieces();
       g.action("Accepted");
       equal(g.scores(), turn === 0 ? [1,0] : [0,1]);
       equal(g.decorationOwners(), [turn === 0 ? "teacher" : "student"]);
-      equal(g.doc.querySelector(".ornament").style.cssText, position);
+      equal(g.pieces(), [{...piece, owner:turn}]);
+      checkOwnership(g);
       equal(g.next(), 2);
     }
     const declined = c1Card(win, title, {decorations: [1]});
@@ -331,19 +392,22 @@ async function main() {
     equal(g.doc.querySelectorAll(".hotspot:disabled").length, 0);
   });
 
-  await check("Lucky Door transfer and trade retain existing ornament slots", win => {
-    for (const [type, start, owners, scores] of [
-      ["transfer1", [1], ["teacher"], [1,0]],
-      ["trade2", [0,1,1], ["student","teacher","teacher"], [2,1]],
-    ]) {
-      const g = luckyCard(win, type, start);
-      const positions = () => [...g.doc.querySelectorAll(".ornament")].map(el => el.style.cssText);
-      const before = positions();
-      g.action("Accepted");
-      equal(g.decorationOwners(), owners);
-      equal(g.scores(), scores);
-      equal(positions(), before);
-      equal(g.next(), 2);
+  await check("Lucky Door transfer and trade preserve IDs and shapes on both turns", win => {
+    for (const turn of [0,1]) {
+      const opponent = 1 - turn;
+      for (const [type, start, owners] of [
+        ["transfer1", [opponent], [turn]],
+        ["trade2", [turn,opponent,opponent], [opponent,turn,turn]],
+      ]) {
+        for (const accepted of [true,false]) {
+          const g = luckyCard(win, type, start, turn);
+          const before = g.pieces();
+          g.action(accepted ? "Accepted" : "Declined / no decoration");
+          equal(g.pieces(), before.map((piece,index) => ({...piece, owner:(accepted ? owners : start)[index]})));
+          checkOwnership(g);
+          equal(g.next(), 2);
+        }
+      }
     }
   });
 
@@ -375,13 +439,14 @@ async function main() {
       ["gamble", "Gamble 50/50", 0, [3,0]],
       ["gamble", "Gamble 50/50", 0.75, [0,0]],
     ]) {
-      const g = luckyCard(win, type, []);
-      win.Math.random = () => random;
-      win.alert = () => {};
-      g.action(action);
-      equal(g.scores(), scores);
-      equal(g.decorationOwners().length, scores[0]+scores[1]);
-      equal(g.next(), 2);
+      for (const turn of [0,1]) {
+        const g = luckyCard(win, type, [], turn);
+        win.Math.random = () => random;
+        g.action(action);
+        equal(g.scores(), turn ? [...scores].reverse() : scores);
+        checkOwnership(g);
+        equal(g.next(), 2);
+      }
     }
   });
 
@@ -394,6 +459,108 @@ async function main() {
     equal(g.next(), 1);
     equal(g.get("modal").hidden, true);
   });
+
+  for (const [width, height] of [[1200,800], [568,320]]) {
+    await check(`Early 7-door 5:3 reveal, replay and fit at ${width} × ${height} in all scenes`, async (win, iframe) => {
+      iframe.style.width = width + "px";
+      iframe.style.height = height + "px";
+      const g = game(win);
+      // A paired reward on a Student turn and six regular awards reproduce the reported score.
+      g.select("level", "B2");
+      for (let door = 1; door <= 7; door++) {
+        const type = door === 2 ? "both" : undefined;
+        win.eval(`window.completedCards = state.used;
+          state.used = [...completedCards, ...BANK.filter(card => card[5] !== ${JSON.stringify(type)})];`);
+        g.door(door);
+        win.eval("state.used = completedCards");
+        g.action(type ? "Accepted" : "Award 1 decoration");
+        checkOwnership(g);
+      }
+      equal(g.scores(), [5,3]);
+      const pieces = g.pieces();
+      for (const theme of ["village","workshop","food","winter"]) {
+        g.select("theme", theme);
+        g.get("end").click();
+        equal(g.get("finish").querySelector("p").textContent, "7 of 24 doors opened");
+        equal(g.get("finish").querySelectorAll("h2")[1].textContent, "Teacher 5 · Student 3");
+        equal(g.get("finish").querySelectorAll("h2")[2].textContent, "Teacher wins!");
+        checkOwnership(g);
+        g.action("See our decorated tree");
+        checkRevealed(g);
+        const piecesInTree = [...g.doc.querySelectorAll(".ornament")];
+        const animations = piecesInTree.flatMap(el => el.getAnimations());
+        if (reducedMotion) {
+          equal(animations.length, 0);
+          equal(piecesInTree.every(el => win.getComputedStyle(el).opacity === "1"), true);
+        } else {
+          equal(animations.length, 8);
+          equal(new Set(animations.map(animation => animation.effect.getTiming().delay)).size, 8);
+          for (const animation of animations) {
+            animation.pause();
+            animation.currentTime = 560;
+          }
+          equal(win.getComputedStyle(piecesInTree[0]).opacity, "1");
+          equal(win.getComputedStyle(piecesInTree.at(-1)).opacity, "0");
+          for (const animation of animations) animation.finish();
+        }
+        equallySpread(g);
+        revealFits(win, g, width === 568 ? 15.5 : 31);
+        const original = piecesInTree.map(el => el.style.cssText);
+        g.get("replayReveal").click();
+        equal([...g.doc.querySelectorAll(".ornament")].map(el => el.style.cssText), original);
+        equal(g.get("ornaments").getAnimations({subtree:true}).length, reducedMotion ? 0 : 8);
+        equal(g.pieces(), pieces);
+        g.get("backToResults").click();
+        equal(g.doc.activeElement.id, "seeTree");
+        checkOwnership(g);
+      }
+      g.action("See our decorated tree");
+      const oldOrnament = g.doc.querySelector(".ornament");
+      g.select("theme", "village");
+      equal(oldOrnament.isConnected, false);
+      equal(g.get("treeArt").getAttribute("src"), "mountain-village-clean.png");
+      equal(g.pieces(), pieces);
+      g.get("treeReveal").dispatchEvent(new win.Event("cancel", {cancelable:true}));
+      equal(g.doc.activeElement.id, "seeTree");
+      checkOwnership(g);
+      g.action("See our decorated tree");
+      g.get("newFromReveal").click();
+      equal(g.get("treeReveal").open, false);
+      equal(g.pieces(), []);
+      equal(g.scores(), [0,0]);
+      equal(g.doc.activeElement.id, "new");
+      checkOwnership(g);
+    });
+
+    await check(`Automatic door-24 reveal handles dense collections at ${width} × ${height}`, (win, iframe) => {
+      iframe.style.width = width + "px";
+      iframe.style.height = height + "px";
+      const g = game(win);
+      // Award many consecutive pieces to each player before the final door.
+      win.eval(`for(let i=0;i<32;i++)addOrnament(Number(i>=17));
+        state.opened=Array.from({length:23},(_,i)=>i+1);
+        state.used=BANK.filter(card=>card[5]!==undefined);render()`);
+      for (const theme of ["village","workshop","food","winter"]) {
+        g.select("theme", theme);
+        checkOwnership(g);
+      }
+      g.door(24);
+      g.action("Award 1 decoration");
+      equal(g.get("finish").querySelector("p").textContent, "24 of 24 doors opened");
+      equal(g.scores(), [18,15]);
+      for (const theme of ["village","workshop","food","winter"]) {
+        g.select("theme", theme);
+        g.action("See our decorated tree");
+        checkRevealed(g);
+        const animations = g.get("ornaments").getAnimations({subtree:true});
+        equal(animations.length, reducedMotion ? 0 : 33);
+        for (const animation of animations) animation.finish();
+        equallySpread(g);
+        revealFits(win, g, width === 568 ? 8 : 19);
+        g.get("backToResults").click();
+      }
+    });
+  }
 
   try {
     await fetch("/results", {method:"POST", body:JSON.stringify(results)});

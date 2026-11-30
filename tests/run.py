@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 
@@ -25,7 +26,7 @@ results = []
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
-        if self.path == "/tests/":
+        if self.path.split("?", 1)[0] == "/tests/":
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.end_headers()
@@ -50,8 +51,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 with http.server.ThreadingHTTPServer(
     ("127.0.0.1", 0), functools.partial(Handler, directory=ROOT)
 ) as server, tempfile.TemporaryDirectory() as profile:
+    if "--reduced-motion" in sys.argv:
+        Path(profile, "user.js").write_text('user_pref("ui.prefersReducedMotion", 1);\n')
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_port}/tests/"
+    if "--reduced-motion" in sys.argv:
+        url += "?reduced-motion"
+
     with subprocess.Popen([FIREFOX, "--headless", "--no-remote", "--profile", profile, url]) as browser:
         try:
             if not finished.wait(30):
