@@ -2,215 +2,71 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Christmas Advent Challenge</title>
 <style>
-:root{--ink:#fcebd0;--gold:#d9ad66;--panel:#0c281f;--wine:#681824;font-family:Georgia,"Times New Roman",serif;color-scheme:dark}*{box-sizing:border-box}
-body{margin:0;background:#0b211c;color:var(--ink)}
-button,select{font:inherit}button{cursor:pointer}button:focus-visible,select:focus-visible{outline:3px solid #ffe5a3;outline-offset:2px}
-header{background:linear-gradient(100deg,#092b24,#142d24 65%,#46121b);border-bottom:2px solid #ba9154;padding:10px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+:root{--ink:#fcebd0;font-family:Georgia,"Times New Roman",serif;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;min-height:0}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:#0b211c;color:var(--ink)}
+button,select{font:inherit}
+button{cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid #ffe5a3;outline-offset:2px}
+header{flex:0 0 auto;background:linear-gradient(100deg,#092b24,#142d24 65%,#46121b);border-bottom:2px solid #ba9154;padding:10px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 h1{font-weight:normal;color:#f6dab0;font-size:clamp(21px,2.6vw,36px);margin:0;letter-spacing:.01em}
 .controls{display:flex;align-items:center;flex-wrap:wrap;gap:9px;font-size:15px}
 label{display:flex;gap:5px;align-items:center}
 select,.control{color:#ffe7bb;background:#3a1b1d;border:1px solid #bb996a;border-radius:9px;padding:9px 11px}
-.control.selected{background:#28533d}.control.danger{background:#811d28}.control:disabled{opacity:.4}
-.line{display:flex;justify-content:space-between;gap:15px;align-items:center;flex-wrap:wrap;background:#241f19;padding:8px 18px;font:13px system-ui,sans-serif}
-.line strong{color:#ffdd9b} .line .scores{display:flex;gap:18px}
-#sceneWrap{width:100%;max-width:1648px;margin:auto;position:relative}
-#scene{width:100%;aspect-ratio:1648/928;position:relative;background:#122821 url("mountain-village-clean.png") center/100% 100% no-repeat;isolation:isolate;overflow:hidden}
+.control.selected{background:#28533d}
+.control.danger{background:#811d28}
+.control:disabled{opacity:.4}
+.line{flex:0 0 auto;display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;background:#241f19;padding:8px 18px;font:13px system-ui,sans-serif}
+.line strong{color:#ffdd9b}
+.line .scores{display:flex;gap:18px}
+
+#sceneWrap{flex:1 1 auto;min-height:0;min-width:0;display:flex;align-items:center;justify-content:center;width:100%;margin:0 auto;overflow:hidden;background:#0b211c;position:relative}
+#scene{flex:0 0 auto;width:100%;max-width:100%;margin:0;aspect-ratio:1648/928;position:relative;background:#122821 url("mountain-village-clean.png") center/100% 100% no-repeat;isolation:isolate;overflow:hidden}
 #scene[data-theme="workshop"]{aspect-ratio:4/3;background-image:url("santas-workshop-clean.png")}
 #scene[data-theme="food"]{aspect-ratio:4/3;background-image:url("festive-food-table-clean.png")}
 #scene[data-theme="winter"]{aspect-ratio:4/3;background-image:url("winter-town-square-clean.png")}
-.hotspot{position:absolute;transform:translate(-50%,-50%);border:1px solid #fff7;background:#480d16a3;box-shadow:inset 0 0 4px #0008,0 0 4px #000b;border-radius:6px;color:#fff3ca;font-size:clamp(10px,2.1vw,25px);font-weight:bold;text-shadow:1px 2px 3px #000;display:grid;place-items:center;padding:0;z-index:2;transition:background .15s,box-shadow .15s,transform .15s}
-.hotspot:hover:not(:disabled){background:#77302cf0;box-shadow:0 0 0 2px #ffe4ae,0 0 18px #fff3a8;transform:translate(-50%,-50%) scale(1.06)}
-.hotspot.opened{background:#112b24c9;color:#d4b782;opacity:.75}
-.hotspot.opened::after{content:"✓";font-size:10px;position:absolute;right:1px;bottom:0}
-#scene[data-theme="workshop"] .hotspot{background:#4b2719a6;border-color:#d8b67a;color:#ffe5b0}
-#scene[data-theme="food"] .hotspot{background:#521924b9;border-color:#ffd9a0}
-#scene[data-theme="winter"] .hotspot{background:linear-gradient(145deg,#7b1931dd,#203b2cde);border:2px solid #d5ad6a;border-radius:9px}
-#ornaments{position:absolute;z-index:3;pointer-events:none}
-.ornament{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;font-family:Georgia,serif;line-height:1;text-shadow:0 1px 3px #000,0 0 6px #ffebad}
-.ornament.teacher{color:#fffdf5}.ornament.student{color:#a20b2b;-webkit-text-stroke:.55px #ffe9a7}
-#mobileBoard{display:none}
-#bottom{max-width:1648px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 17px;background:#182c24;font:13px system-ui,sans-serif}
-#bottom p{margin:0;color:#dfceb1}
-#bottom button{border:1px solid #caa567;background:#4d1f27;color:#fff1d3;padding:7px 12px;border-radius:8px}
-#modal{position:fixed;inset:0;background:#020907d9;display:grid;place-items:center;padding:15px;z-index:20}
-#modal[hidden]{display:none}
-.dialog{width:min(690px,100%);max-height:94dvh;overflow:auto;background:linear-gradient(150deg,#faeed6,#e6cfaa);color:#2f241c;border:3px solid #c79a51;border-radius:17px;box-shadow:0 24px 80px #000d;padding:clamp(18px,3vw,32px)}
-.dialog h2{color:#63202a;font-size:clamp(24px,3vw,36px);margin:6px 0 14px}
-.dialog .type{text-transform:uppercase;color:#84613a;font:700 12px system-ui,sans-serif;letter-spacing:.08em}
-.dialog .question{font-size:clamp(19px,2.2vw,26px);line-height:1.48;white-space:pre-line}
-.dialog details{font:14px system-ui,sans-serif;background:#f1d8a8;padding:12px;border-radius:10px;margin:18px 0}
-.dialog .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:20px}
-.dialog button{border:0;border-radius:8px;background:#691d2c;color:white;padding:12px 15px;font:600 14px system-ui,sans-serif}
-.dialog button.alt{background:#49644f}.dialog button.neutral{background:#8c7254}.dialog .reminder{font:13px system-ui,sans-serif;color:#654a3c}
-#finish{text-align:center}.finalTitle{font-size:clamp(29px,4vw,50px);color:#6d2430}
-@media(max-width:850px){header{padding:10px}.controls{gap:6px}select,.control{padding:8px}.line{padding:7px 10px}#scene{min-height:0}.hotspot{font-size:clamp(9px,2.4vw,19px)}#mobileBoard{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;padding:8px;background:#163229}#mobileBoard button{min-height:37px;border:1px solid #bb995c;border-radius:7px;background:#521a24;color:#ffebc6}#mobileBoard button.opened{opacity:.4}#bottom{align-items:flex-start}}
-@media(max-width:480px){h1{font-size:22px}.controls{font-size:13px}.hotspot{font-size:9px;border-radius:2px}.line{font-size:11px}.line .scores{gap:7px}.dialog .actions button{flex:1}}
-
-/* V2 responsive immersive layout */
-#sceneWrap{margin:0 auto;max-width:1648px}
-#scene{background-size:100% 100%;background-repeat:no-repeat}
-#mobileBoard{display:none!important}
-.hotspot,#scene[data-theme="workshop"] .hotspot,#scene[data-theme="food"] .hotspot{
-  border:0;background:transparent;box-shadow:none;border-radius:0;color:#fff9ed;
-  text-shadow:0 2px 4px #090909,0 0 8px #000b;
-}
-.hotspot:hover:not(:disabled),#scene[data-theme="workshop"] .hotspot:hover:not(:disabled),#scene[data-theme="food"] .hotspot:hover:not(:disabled){
-  background:transparent;box-shadow:none;color:#fff6c6;
-}
-.hotspot.opened,#scene[data-theme="workshop"] .hotspot.opened,#scene[data-theme="food"] .hotspot.opened{
-  border:0;background:transparent;box-shadow:none;opacity:.75;color:#c1a16f;
-}
-.hotspot.opened::after{content:"";display:none}
-#scene[data-theme="winter"] .hotspot{background:rgba(118,142,209,.12);border:0;border-radius:8px;color:white;box-shadow:none}
-#scene[data-theme="winter"] .hotspot.opened{background:rgba(118,142,209,.07);color:#d5c19a;opacity:.75}
-#modal{background:rgba(4,12,10,.52)}
-.dialog{position:relative;background:rgba(255,255,255,.83);border:0;color:#2c2525;
- backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
- border-radius:18px;box-shadow:0 20px 60px #0008;max-height:min(92dvh,850px);
- padding:clamp(18px,3vw,32px);}
-.dialog h2{color:#6d2231}
-.dialog .type{color:#816474}
-.dialog details{display:none}
-.teacherNotes{background:rgba(237,235,229,.78);font:14px/1.5 system-ui,sans-serif;color:#302d2d;border-radius:9px;padding:12px 15px;margin:18px 0 6px}
-.teacherNotes strong{display:block;color:#692233;margin-bottom:5px}
-.modalClose{position:absolute;top:10px;right:10px;width:38px;height:38px;display:grid;place-items:center;
- border:0;border-radius:50%;background:#ffffff99;color:#672333;font:700 25px/1 system-ui,sans-serif;
- cursor:pointer}
-.dialog .actions{display:flex;justify-content:center;align-items:stretch;gap:9px;flex-wrap:nowrap}
-.dialog .actions button{flex:1 1 0;min-width:0;max-width:230px;min-height:50px;border-radius:9px;
- font:700 clamp(11px,1.5vw,15px)/1.25 system-ui,sans-serif;padding:9px}
-.dialog .actions button.award{background:#771e32;color:white}
-.dialog .actions button.noaward{background:#f1cdd5;color:#702137}
-.dialog .actions button.cancel{background:#99836c;color:white}
-#rotateNotice{display:none;text-align:center;background:#203b35;padding:9px;font:600 13px system-ui,sans-serif;color:#fce8b9}
-@media(max-width:850px){#mobileBoard{display:none!important} .hotspot{font-size:clamp(10px,2.3vw,20px)}}
-@media(max-width:480px){.hotspot{font-size:clamp(9px,2.5vw,15px)} .dialog .actions button{flex:1 1 0;font-size:11px}}
-@media(max-width:900px) and (orientation:portrait){#rotateNotice{display:block}}
-
-/* V2.1: translucent snow-white challenge panel and Winter Town Square boards */
-#modal{background:rgba(3,12,11,.29)}
-#modal .dialog{
-  background:rgba(255,255,255,.72);
-  border:0;
-  backdrop-filter:blur(3px);
-  -webkit-backdrop-filter:blur(3px);
-  box-shadow:0 16px 56px rgba(0,0,0,.36);
-}
-#modal .dialog .teacherNotes{background:rgba(255,255,255,.54)}
-#modal .dialog .modalClose{background:rgba(255,255,255,.58)}
+.hotspot{position:absolute;transform:translate(-50%,-50%);border:0;background:transparent;border-radius:0;color:#fff9ed;font-size:clamp(10px,2.1vw,25px);font-weight:bold;text-shadow:0 2px 4px #090909,0 0 8px #000b;display:grid;place-items:center;padding:0;z-index:2;transition:background .15s,box-shadow .15s,transform .15s}
+.hotspot:hover:not(:disabled){color:#fff6c6;transform:translate(-50%,-50%) scale(1.06)}
+.hotspot.opened{color:#c1a16f;opacity:.75}
+#scene[data-theme="village"] .hotspot:not(.opened){color:#a4132c;text-shadow:0 1px 2px #fff,0 0 3px #fff,0 0 7px #fff,1px 1px 0 #fff,-1px -1px 0 #fff}
+#scene[data-theme="village"] .hotspot.opened{color:#bda77e}
+#scene[data-theme="winter"] .hotspot{background:rgba(118,142,209,.26);border-radius:8px;color:#fff}
+#scene[data-theme="winter"] .hotspot.opened{background:rgba(118,142,209,.13);color:#e7d19c}
 #winterPanels{display:none;position:absolute;inset:0;pointer-events:none;z-index:1}
 #scene[data-theme="winter"] #winterPanels{display:block}
-#winterPanels .winterPanel{
-  position:absolute;top:30%;height:53%;
-  border:0;border-radius:14px;
-  background:rgba(118,142,209,.20);
-  box-shadow:0 7px 24px rgba(9,19,36,.16);
-}
+#winterPanels .winterPanel{position:absolute;top:30%;height:53%;border-radius:14px;background:rgba(118,142,209,.43)}
 #winterPanels .winterPanel.left{left:4.5%;width:22.5%}
 #winterPanels .winterPanel.right{left:76.5%;width:20.5%}
-#scene[data-theme="winter"] .hotspot{background:rgba(118,142,209,.12);color:#fff;border:0;box-shadow:none}
-#scene[data-theme="winter"] .hotspot.opened{background:rgba(118,142,209,.06);color:#d7c19b}
 
-/* V2.2: neutral snow-white rather than warm translucency */
-#modal .dialog{
-  background-color:rgba(255,255,255,.91);
-  background-image:none;
-  border:0;
-  backdrop-filter:blur(2px) saturate(.8);
-  -webkit-backdrop-filter:blur(2px) saturate(.8);
-}
-#modal .dialog .teacherNotes{
-  background:rgba(255,255,255,.78);
-}
-#modal .dialog .modalClose{background:rgba(255,255,255,.77);color:#652033}
-/* Town Square: readable but translucent blue placards behind both groups of numbers */
-#scene[data-theme="winter"] #winterPanels .winterPanel{
-  background-color:rgba(118,142,209,.32);
-  background-image:none;
-  border:0;
-  box-shadow:none;
-}
-#scene[data-theme="winter"] .hotspot{
-  background-color:rgba(118,142,209,.22);
-  color:#fff;
-  border:0;
-  box-shadow:none;
-}
-#scene[data-theme="winter"] .hotspot:hover:not(:disabled){background:rgba(118,142,209,.28)}
-#scene[data-theme="winter"] .hotspot.opened{
-  background:rgba(118,142,209,.12);
-  color:#e7d19c;
-}
-
-/* V2.3: definitive cool-white frosted overlay and slightly stronger town panels.
-   Background shorthand + !important prevents any old warm gradient from resurfacing. */
-#modal .dialog {
-  background:rgba(232,246,255,.53) !important;
-  background-image:none !important;
-  border:none !important;
-  backdrop-filter:blur(1px);
-  -webkit-backdrop-filter:blur(1px);
-}
-#modal .dialog .teacherNotes {
-  background:rgba(244,250,255,.58) !important;
-}
-#scene[data-theme="winter"] #winterPanels .winterPanel {
-  background:rgba(118,142,209,.43) !important;
-}
-#scene[data-theme="winter"] .hotspot {
-  background:rgba(118,142,209,.26) !important;
-}
-#scene[data-theme="winter"] .hotspot.opened {
-  background:rgba(118,142,209,.13) !important;
-}
-
-/* V3 comprehensive responsive redesign: single source of truth for sizes/colors */
-html,body{height:100%;min-height:0}
-body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
-header{flex:0 0 auto}
-.line{flex:0 0 auto;gap:8px}
-#sceneWrap{
-  flex:1 1 auto;min-height:0;min-width:0;
-  display:flex;align-items:center;justify-content:center;
-  width:100%!important;max-width:none;margin:0 auto;
-  overflow:hidden;background:#0b211c;
-}
-#scene{flex:0 0 auto;max-width:100%;margin:0;background-size:100% 100%;background-position:center}
-#bottom{flex:0 0 auto;width:100%;max-width:none;min-height:36px}
-#mobileBoard{display:none!important}
-/* Visible, clean white panel instead of warm/green translucent glass */
-#modal{background:rgba(7,16,22,.40)!important;padding:clamp(7px,2vw,15px)}
-#modal .dialog{
-  background:rgba(244,250,255,.83)!important;
-  background-image:none!important;
-  border:0!important;
-  color:#292b35;
-  backdrop-filter:blur(2.5px) saturate(.8)!important;
-  -webkit-backdrop-filter:blur(2.5px) saturate(.8)!important;
-  width:min(760px,100%);max-height:calc(100dvh - 16px);
-  padding:clamp(15px,2.4vw,30px);
-  overflow-y:auto;overscroll-behavior:contain;
-}
-#modal .dialog h2{color:#682034;line-height:1.12;overflow-wrap:break-word;padding-right:24px}
-#modal .dialog .question{color:#252632}
-#modal .dialog .teacherNotes{
-  background:rgba(250,252,255,.88)!important;color:#252632;
-  margin:15px 0 3px;
-}
-#modal .dialog .actions{
-  display:grid;grid-template-columns:repeat(var(--action-count,2),minmax(0,1fr));
-  align-items:stretch;gap:9px;margin-top:20px;
-}
-#modal .dialog .actions button{
-  width:100%;min-width:0;max-width:none;min-height:48px;
-  font-size:clamp(11px,1.4vw,15px);padding:8px 9px;
-}
-#modal .dialog .modalClose{
-  position:sticky;float:right;top:0;right:0;z-index:2;
-  width:38px;height:38px;min-height:38px;margin:-8px -8px 0 3px;
-  background:rgba(255,255,255,.85);color:#682034;
-}
+#bottom{position:relative;flex:0 0 auto;width:100%;min-height:47px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 17px;background:#182c24;font:13px system-ui,sans-serif}
+#bottom #footerNext{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;max-width:48%;z-index:1;pointer-events:none;color:#fff4d4;font:800 clamp(14px,1.3vw,20px) system-ui,sans-serif;white-space:nowrap}
+#bottom #message{margin:0;color:#dfceb1;font-size:12px;flex:0 1 25%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bottom #help{margin-left:auto;position:relative;z-index:2;border:1px solid #caa567;background:#4d1f27;color:#fff1d3;padding:7px 12px;border-radius:8px}
 #rotateNotice{display:none}
+
+#modal{position:fixed;inset:0;background:rgba(7,16,22,.40);display:grid;place-items:center;padding:clamp(7px,2vw,15px);z-index:20}
+#modal[hidden]{display:none}
+#modal .dialog{position:relative;width:min(760px,100%);max-height:calc(100dvh - 16px);overflow:auto;overscroll-behavior:contain;background:rgba(244,250,255,.83);color:#292b35;border-radius:18px;box-shadow:0 16px 56px rgba(0,0,0,.36);padding:clamp(15px,2.4vw,30px);backdrop-filter:blur(2.5px) saturate(.8);-webkit-backdrop-filter:blur(2.5px) saturate(.8)}
+#modal .dialog h2{color:#682034;font-size:clamp(24px,3vw,36px);margin:6px 0 14px;line-height:1.12;overflow-wrap:break-word;padding-right:24px}
+#modal .dialog .type{text-transform:uppercase;color:#816474;font:700 12px system-ui,sans-serif;letter-spacing:.08em}
+#modal .dialog .question{color:#252632;font-size:clamp(19px,2.2vw,26px);line-height:1.48;white-space:pre-line}
+#modal .dialog .teacherNotes{background:rgba(250,252,255,.88);color:#252632;font:14px/1.5 system-ui,sans-serif;border-radius:9px;padding:12px 15px;margin:15px 0 3px}
+.teacherNotes strong{display:block;color:#692233;margin-bottom:5px}
+.dialog .reminder{font:13px system-ui,sans-serif;color:#654a3c}
+#modal .dialog .actions{display:grid;grid-template-columns:repeat(var(--action-count,2),minmax(0,1fr));align-items:stretch;justify-content:center;gap:9px;margin-top:20px}
+#modal .dialog .actions button{width:100%;min-width:0;min-height:48px;border:0;border-radius:9px;background:#691d2c;color:white;font:700 clamp(11px,1.4vw,15px)/1.25 system-ui,sans-serif;padding:8px 9px}
+#modal .dialog .actions .alt{background:#49644f}
+#modal .dialog .actions .award{background:#771e32}
+#modal .dialog .actions .noaward{background:#f1cdd5;color:#702137}
+#modal .dialog .actions .cancel{background:#99836c}
+#modal .dialog .actions button:disabled{opacity:.5;cursor:default}
+#modal .dialog .modalClose{position:sticky;float:right;top:0;right:0;z-index:2;width:38px;height:38px;min-height:38px;margin:-8px -8px 0 3px;display:grid;place-items:center;border:0;border-radius:8px;background:rgba(255,255,255,.85);color:#682034;padding:12px 15px;font:600 14px system-ui,sans-serif}
+#finish{text-align:center}
+#modal #finish .finalTitle{color:#682034}
+
+@media(max-width:850px){header{padding:10px}.controls{gap:6px}select,.control{padding:8px}.line{padding:7px 10px}.hotspot{font-size:clamp(10px,2.3vw,20px)}#bottom{align-items:flex-start}}
+@media(max-width:480px){h1{font-size:22px}.controls{font-size:13px}.hotspot{font-size:clamp(9px,2.5vw,15px)}.line{font-size:11px}.line .scores{gap:7px}}
 @media (max-width:900px) and (orientation:portrait){
   body{overflow:hidden}
   header{padding:10px 14px;justify-content:center}
@@ -250,7 +106,6 @@ header{flex:0 0 auto}
   #rotateNotice{display:none!important}
   #sceneWrap{max-height:none}
   .hotspot{font-size:clamp(10px,1.6vw,18px)!important}
-  .ornament{font-size:clamp(9px,1.3vw,17px)!important}
   #modal .dialog{max-height:calc(100dvh - 10px);width:min(730px,96vw);padding:12px 17px}
   #modal .dialog h2{font-size:clamp(20px,3.5vw,28px);margin:3px 0 8px}
   #modal .dialog .type{font-size:10px}
@@ -275,31 +130,15 @@ header{flex:0 0 auto}
 }
 
 /* Tree ornaments: three SVG shapes, individually positioned, animated once */
-.ornament{display:block;position:absolute;transform:translate(-50%,-50%);width:clamp(15px,2.25vw,36px);height:clamp(15px,2.25vw,36px);font-size:inherit;line-height:normal;text-shadow:none;filter:drop-shadow(0 1px 3px #07150fee) drop-shadow(0 0 2px #ffe0a088);pointer-events:none;z-index:3}
+#ornaments{position:absolute;z-index:3;pointer-events:none}
+.ornament{display:block;position:absolute;transform:translate(-50%,-50%);width:clamp(16px,2.1vw,32px);height:clamp(16px,2.1vw,32px);filter:drop-shadow(0 1px 3px #07150fee) drop-shadow(0 0 2px #ffe0a088)}
 .ornament svg{width:100%;height:100%;display:block;overflow:visible}
-.ornament.teacher{color:#fffdf7;-webkit-text-stroke:0}
-.ornament.student{color:#a51637;-webkit-text-stroke:0}
+.ornament.teacher{color:#fffdf7}
+.ornament.student{color:#a51637}
 .ornament.new{animation:ornamentArrive .55s cubic-bezier(.2,1.1,.4,1) both}
 @keyframes ornamentArrive{0%{opacity:0;transform:translate(-50%,-90%) scale(.15) rotate(-22deg)}65%{opacity:1;transform:translate(-50%,-48%) scale(1.16) rotate(7deg)}100%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0)}}
 @media(prefers-reduced-motion:reduce){.ornament.new{animation:none}}
-@media(orientation:landscape) and (max-height:600px){.ornament{width:clamp(12px,2vw,23px);height:clamp(12px,2vw,23px)}}
-
-/* V3.2 game polish */
-#bottom #footerNext{color:#fff4d4;font:800 clamp(14px,1.3vw,20px) system-ui,sans-serif;white-space:nowrap}
-#bottom p{flex:1;text-align:center;font-size:12px}
-#scene[data-theme="village"] .hotspot:not(.opened){color:#a4132c!important;text-shadow:0 1px 2px #fff,0 0 3px #fff,0 0 7px #fff,1px 1px 0 #fff,-1px -1px 0 #fff}
-#scene[data-theme="village"] .hotspot.opened{color:#bda77e!important}
-.ornament{width:clamp(16px,2.1vw,32px)!important;height:clamp(16px,2.1vw,32px)!important}
-@media(orientation:landscape) and (max-height:600px){.ornament{width:clamp(12px,1.7vw,22px)!important;height:clamp(12px,1.7vw,22px)!important}}
-@media(max-width:900px) and (orientation:portrait){#bottom{display:none!important}}
-#finish .finalTitle{color:#792239}
-
-/* Keep the next-door instruction centered independently of status/help text. */
-#bottom{position:relative;min-height:47px;gap:10px}
-#bottom #footerNext{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
- text-align:center;max-width:48%;z-index:1;pointer-events:none}
-#bottom #message{flex:0 1 25%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#bottom #help{margin-left:auto;position:relative;z-index:2}
+@media(orientation:landscape) and (max-height:600px){.ornament{width:clamp(12px,1.7vw,22px);height:clamp(12px,1.7vw,22px)}}
 @media(max-width:700px){#bottom #message{display:none}#bottom #footerNext{max-width:70%}}
 </style></head>
 <body><header><h1>❄ Christmas Advent Challenge</h1><div class="controls">
@@ -309,7 +148,7 @@ header{flex:0 0 auto}
 </div></header>
 <div class="line"><span><strong id="turn">Teacher's turn</strong> · Find door <strong id="nextDoor">1</strong></span><div class="scores"><span>⚪ Teacher: <strong id="ts">0</strong></span><span>🔴 Student: <strong id="ss">0</strong></span><span><strong id="doors">0</strong>/24 opened</span></div></div>
 <main id="sceneWrap"><section id="scene" data-theme="village" aria-label="Christmas advent board and shared scoring tree"><div id="winterPanels" aria-hidden="true"><div class="winterPanel left"></div><div class="winterPanel right"></div></div><div id="hotspots"></div><div id="ornaments"></div></section></main>
-<div id="mobileBoard" aria-label="Mobile door selection"></div><div id="rotateNotice"><div class="rotateIcon" aria-hidden="true">↻</div><strong>Turn your phone sideways</strong><span>The Advent village is designed for landscape play.</span></div>
+<div id="rotateNotice"><div class="rotateIcon" aria-hidden="true">↻</div><strong>Turn your phone sideways</strong><span>The Advent village is designed for landscape play.</span></div>
 <div id="bottom"><strong id="footerNext" aria-live="polite">Find door 1 next</strong><p id="message">Classroom mode: two players share one screen. Find door 1 to begin.</p><button id="help">How to play</button></div>
 <div id="modal" hidden><section class="dialog" id="dialog" role="dialog" aria-modal="true" aria-label="Christmas challenge"></section></div>
 <script>
@@ -390,10 +229,33 @@ winter:[...Array(4)].flatMap((_,r)=>[...Array(6)].map((_,c)=>[7.7+c*6.3+(c>2?53:
 const TREE={village:[69,14,25,78],workshop:[4.7,17,24,68],food:[2,7,28,75],winter:[36,20,31,71]};
 const $=id=>document.getElementById(id);
 const shuffle=(arr)=>{arr=[...arr];for(let i=arr.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr};
-let state={turn:0,scores:[0,0],ornaments:[],nextOrnamentId:0,animatedIds:[],slotOrder:[],opened:[],used:[],numbers:[],ended:false,active:null};
-function eligible(t){const m=state.scores[state.turn],o=state.scores[1-state.turn];return t[5]==="transfer1"?o>=1:t[5]==="trade2"?m>=1&&o>=2:true}
-function selectTask(){const items=BANK.filter(t=>t[0]===$("level").value&&!state.used.includes(t[2])&&eligible(t));if(!items.length)return null;
-const usedByCat={};state.used.forEach(title=>{let t=BANK.find(q=>q[2]===title);if(t)usedByCat[t[1]]=(usedByCat[t[1]]||0)+1});const min=Math.min(...items.map(t=>usedByCat[t[1]]||0));return shuffle(items.filter(t=>(usedByCat[t[1]]||0)===min))[0]}
+const DOOR_COUNT=24;
+const FOOD_WREATH_INDEX=7;
+let state;
+
+function canAccept(task){
+ const [mine,opponent]=[state.scores[state.turn],state.scores[1-state.turn]];
+ if(task[5]==="transfer1")return opponent>=1;
+ if(task[5]==="trade2")return mine>=1&&opponent>=2;
+ return true;
+}
+function selectTask(){
+ const remaining=BANK.filter(task=>task[0]===state.level&&!state.used.includes(task));
+ if(!remaining.length)return null;
+
+ // Prefer playable cards. If only transfers remain, their decline action
+ // still lets the class complete the door without creating decorations.
+ const eligible=remaining.filter(canAccept);
+ const candidates=eligible.length?eligible:remaining;
+ const usedByCategory={};
+ for(const task of state.used){
+  const category=task[1];
+  usedByCategory[category]=(usedByCategory[category]||0)+1;
+ }
+ const timesUsed=task=>usedByCategory[task[1]]||0;
+ const min=Math.min(...candidates.map(timesUsed));
+ return shuffle(candidates.filter(task=>timesUsed(task)===min))[0];
+}
 
 function makeOrnamentSpots(){
  // Compact triangular lattice: no overlapping random clusters.
@@ -427,9 +289,9 @@ function spreadSlotOrder(){
 }
 function doorNumber(theme,index){
  if(theme!=="food")return state.numbers[index];
- const wreath=7,original=state.numbers.indexOf(24);
- if(index===wreath)return 24;
- if(index===original)return state.numbers[wreath];
+ const original=state.numbers.indexOf(DOOR_COUNT);
+ if(index===FOOD_WREATH_INDEX)return DOOR_COUNT;
+ if(index===original)return state.numbers[FOOD_WREATH_INDEX];
  return state.numbers[index];
 }
 const SHAPES=["bauble","star","bell"];
@@ -490,24 +352,52 @@ function fitScene(){
   scene.style.width=width+"px";
   scene.style.height=(width/ratio)+"px";
 }
-function render(){let theme=$("theme").value;$("scene").dataset.theme=theme;$("ts").textContent=state.scores[0];$("ss").textContent=state.scores[1];$("doors").textContent=state.opened.length;$("turn").textContent=state.ended?"Session finished":(state.turn?"Student":"Teacher")+"'s turn";
-$("nextDoor").textContent=state.ended?"✓":Math.min(24,state.opened.length+1);$("footerNext").textContent=state.ended?"All 24 doors opened!":"Find door "+Math.min(24,state.opened.length+1)+" next";let wrap=$("hotspots"),mobile=$("mobileBoard");wrap.replaceChildren();mobile.replaceChildren();POS[theme].forEach(([x,y,w,h],index)=>{let n=doorNumber(theme,index),opened=state.opened.includes(n);let btn=document.createElement("button");btn.className="hotspot"+(opened?" opened":"");btn.style.left=x+"%";btn.style.top=y+"%";btn.style.width=w+"%";btn.style.height=h+"%";btn.textContent=n;btn.setAttribute("aria-label","Door "+n+(opened?", completed":""));btn.disabled=opened||state.ended||state.active!==null;btn.onclick=()=>openDoor(index);wrap.append(btn);
-let small=document.createElement("button");small.textContent=n;small.className=opened?"opened":"";small.disabled=opened||state.ended||state.active!==null;small.onclick=()=>openDoor(index);mobile.append(small)});drawOrnaments();fitScene()}
+function render(){
+ const theme=$("theme").value;
+ const completed=state.opened.length;
+ const next=Math.min(DOOR_COUNT,completed+1);
+ $("scene").dataset.theme=theme;
+ $("ts").textContent=state.scores[0];
+ $("ss").textContent=state.scores[1];
+ $("doors").textContent=completed;
+ $("turn").textContent=state.ended?"Session finished":(state.turn?"Student":"Teacher")+"'s turn";
+ $("nextDoor").textContent=state.ended?"✓":next;
+ $("footerNext").textContent=state.ended
+  ?(completed===DOOR_COUNT?"All 24 doors opened!":"Session finished")
+  :"Find door "+next+" next";
+
+ const wrap=$("hotspots");
+ wrap.replaceChildren();
+ POS[theme].forEach(([x,y,w,h],index)=>{
+  const number=doorNumber(theme,index);
+  const opened=state.opened.includes(number);
+  const button=document.createElement("button");
+  button.className="hotspot"+(opened?" opened":"");
+  Object.assign(button.style,{left:x+"%",top:y+"%",width:w+"%",height:h+"%"});
+  button.textContent=number;
+  button.setAttribute("aria-label","Door "+number+(opened?", completed":""));
+  button.disabled=opened||state.ended||state.active!==null;
+  button.onclick=()=>openDoor(index);
+  wrap.append(button);
+ });
+ drawOrnaments();
+ fitScene();
+}
 function showModal(){const m=$("modal");m.hidden=false}
 function hideModal(){state.active=null;$("modal").hidden=true;$("dialog").replaceChildren();render()}
 function actionButton(txt,cb,klass=""){const btn=document.createElement("button");btn.textContent=txt;btn.className=klass;btn.onclick=cb;return btn}
 function addPoints(p,n){for(let i=0;i<n;i++)addOrnament(p);finish()}
-function finish(){state.opened.push(state.active.number);state.used.push(state.active.task[2]);state.turn=1-state.turn;hideModal();if(state.opened.length===24)finale(true)}
+function finish(){state.opened.push(state.active.number);state.used.push(state.active.task);state.turn=1-state.turn;hideModal();if(state.opened.length===DOOR_COUNT)finale(true)}
 function openDoor(index){
  if(state.ended||state.active!==null)return;
  const number=doorNumber($("theme").value,index),next=state.opened.length+1;
  if(state.opened.includes(number))return;
  if(number!==next){$("message").textContent="Find door "+next+" to continue!";return}
- let task=selectTask();
+ const task=selectTask();
  if(!task){$("message").textContent="No unused approved challenges remain for this level. We need more content for a full 24-door session.";return}
- state.active={index,number,task};render();const d=$("dialog");d.replaceChildren();
+ state.active={number,task};render();const d=$("dialog");d.replaceChildren();
  const close=document.createElement("button");close.type="button";close.className="modalClose";close.textContent="×";close.setAttribute("aria-label","Close challenge; keep door closed");close.onclick=hideModal;d.append(close);
- const c=document.createElement("div");c.className="type";c.textContent=CATS[task[1]]+" · "+$("level").value+" · Door "+number;
+ const c=document.createElement("div");c.className="type";c.textContent=CATS[task[1]]+" · "+state.level+" · Door "+number;
  const title=document.createElement("h2");title.textContent=task[2];
  const q=document.createElement("p");q.className="question";q.textContent=task[3];d.append(c,title,q);
  if(task[1]==="picture"){const n=document.createElement("p");n.className="reminder";n.textContent="Picture illustration still pending; teacher guidance describes the intended picture.";d.append(n)}
@@ -517,6 +407,7 @@ function openDoor(index){
  const button=(text,handler,cls)=>actionButton(text,handler,cls);
  const special=task[5];
  function accept(){
+   if(!canAccept(task))return;
    if(special==="both"){addOrnament(0);addOrnament(1);finish()}
    else if(special==="transfer1"){giveOrnament(1-state.turn,state.turn);finish()}
    else if(special==="trade2"){exchangeOrnaments(state.turn);finish()}
@@ -527,7 +418,15 @@ function openDoor(index){
    a.append(button("They like it (+1 to opponent)",()=>addPoints(1-state.turn,1),"award"),
             button("They don't like it (no reward)",noaward,"noaward"));
  }else if(special==="both"||special==="transfer1"||special==="trade2"){
-   a.append(button("Declined / no decoration",noaward,"noaward"),button("Accepted",accept,"award"));
+   const accepted=button("Accepted",accept,"award");
+   accepted.disabled=!canAccept(task);
+   if(accepted.disabled){
+     const reminder=document.createElement("p");
+     reminder.className="reminder";
+     reminder.textContent="There aren’t enough decorations to accept this challenge.";
+     d.append(reminder);
+   }
+   a.append(button("Declined / no decoration",noaward,"noaward"),accepted);
  }else if(special==="gamble"){
    a.append(button("Guaranteed +1",award,"noaward"),button("Gamble 50/50",()=>{
      const points=Math.random()<.5?3:0;for(let i=0;i<points;i++)addOrnament(state.turn);
@@ -547,9 +446,23 @@ function openDoor(index){
  d.append(a);showModal()
 }
 
-function startNew(){if((state.opened.length||state.active!==null)&&!confirm("Start a new game? This clears the current progress."))return;state={turn:0,scores:[0,0],ornaments:[],nextOrnamentId:0,animatedIds:[],slotOrder:spreadSlotOrder(),opened:[],used:[],numbers:shuffle(Array.from({length:24},(_,i)=>i+1)),ended:false,active:null};$("message").textContent="Classroom mode: two players share one screen. Choose a door to begin.";render()}
+function startNew(){
+ const level=$("level");
+ if(state&&(state.opened.length||state.active!==null)&&
+    !confirm("Start a new game? This clears the current progress.")){
+  level.value=state.level;
+  return;
+ }
+ state={
+  level:level.value,turn:0,scores:[0,0],ornaments:[],nextOrnamentId:0,animatedIds:[],
+  slotOrder:spreadSlotOrder(),opened:[],used:[],
+  numbers:shuffle(Array.from({length:DOOR_COUNT},(_,i)=>i+1)),ended:false,active:null
+ };
+ $("message").textContent="Classroom mode: two players share one screen. Choose a door to begin.";
+ hideModal();
+}
 function finale(automatic=false){if(state.active!==null)return;if(!automatic&&!confirm("End this lesson and reveal the results?"))return;state.ended=true;render();const d=$("dialog");d.replaceChildren();const box=document.createElement("div");box.id="finish";const h=document.createElement("h2");h.className="finalTitle";h.textContent="✧ Christmas Grand Finale ✧";
-const p=document.createElement("p");p.textContent=state.opened.length+" of 24 doors opened";const s=document.createElement("h2");s.textContent="⚪ "+state.scores[0]+" : "+state.scores[1]+" 🔴";
+const p=document.createElement("p");p.textContent=state.opened.length+" of "+DOOR_COUNT+" doors opened";const s=document.createElement("h2");s.textContent="⚪ "+state.scores[0]+" : "+state.scores[1]+" 🔴";
 const w=document.createElement("h2");w.textContent=state.scores[0]===state.scores[1]?"A festive draw!":state.scores[0]>state.scores[1]?"Teacher wins!":"Student wins!";
 const c=document.createElement("p");c.textContent="Our tree holds every decoration earned this session. Merry Christmas!";
 const a=document.createElement("div");a.className="actions";a.style.justifyContent="center";a.append(actionButton("See our decorated tree",hideModal),actionButton("New game",()=>{hideModal();startNew()},"alt"));box.append(h,p,s,w,c,a);d.append(box);showModal()}
