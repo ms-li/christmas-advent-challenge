@@ -41,6 +41,7 @@ function game(win, seed=42) {
     return seed / 2 ** 32;
   };
   win.confirm = () => true;
+  win.alert = () => {};
   return {
     doc, get, numbers, select, action,
     scores: () => [Number(get("ts").textContent), Number(get("ss").textContent)],
@@ -55,6 +56,7 @@ function fullGame(win, level, award) {
   g.select("level", level);
   const expected = win.eval(`BANK.filter(task => task[0] === "${level}").map(task => task[2])`);
   equal(expected.length, 24);
+  equal(new Set(expected).size, 24);
   const seen = [];
   for (let number = 1; number <= 24; number++) {
     equal(g.next(), number);
@@ -113,11 +115,105 @@ function luckyCard(win, type, decorations) {
   return g;
 }
 
+function c1Card(win, title, {turn = 0, decorations = []} = {}) {
+  const g = game(win);
+  g.select("level", "C1");
+  // Isolate the named card while exercising the normal door and action handlers.
+  win.eval(`state.turn = ${turn};
+    state.used = BANK.filter(task => task[2] !== ${JSON.stringify(title)});
+    ${JSON.stringify(decorations)}.forEach(addOrnament)`);
+  g.door(1);
+  equal(g.doc.querySelector("#dialog h2").textContent, title);
+  return g;
+}
+
 async function main() {
   await check("B1: 24 unique cards in door order, alternating turns and teacher notes", win => fullGame(win, "B1", false));
   await check("B2: 24 unique cards in door order, alternating turns and teacher notes", win => fullGame(win, "B2", false));
   await check("B1: complete game with awards and automatic finale", win => fullGame(win, "B1", true));
   await check("B2: complete game with awards and automatic finale", win => fullGame(win, "B2", true));
+  await check("C1: 24 unique cards and automatic finale without discretionary awards", win => fullGame(win, "C1", false));
+  await check("C1: complete game with awards and automatic finale", win => fullGame(win, "C1", true));
+
+  await check("C1: exact approved wording of all three revised prompts", win => {
+    for (const [title, prompt] of [
+      ["The Future Christmas Taboo", "Explain all THREE of these concepts to your opponent without using the forbidden words.\n\n1. DIGITAL IMMORTALITY — forbidden: death, forever, computer, consciousness.\n2. ARTIFICIAL NOSTALGIA — forbidden: past, memory, fake, emotion.\n3. VIRTUAL FAMILY REUNION — forbidden: online, relatives, meeting, screen.\n\nYour opponent must identify each concept."],
+      ["The Christmas Investment Pitch", "Your opponent is considering whether to give you one of their Christmas decorations.\n\nYou must convince them that giving you the decoration would be a worthwhile investment.\n\nChoose one strategy:\n\nA. Present a logical argument about future returns.\nB. Appeal to their generosity and long-term reputation.\nC. Offer a creative benefit that costs you no decorations.\n\nMake your case. Your opponent decides whether to transfer one decoration to you."],
+      ["Christmas, But Make It Precise", "Explain these three expressions to your opponent, using the hints to help you. Your opponent must identify each expression.\n\n1. SENTIMENTAL VALUE\n\nHint: Why might an old, inexpensive object be more important to someone than a new, expensive one?\n\n2. CULTURAL APPROPRIATION\n\nHint: Think about people using traditions or symbols from another culture without understanding their meaning or history.\n\n3. GENERATIONAL DIVIDE\n\nHint: Think about disagreements between grandparents, parents and younger people about traditions, technology or lifestyle."],
+    ]) {
+      const g = c1Card(win, title);
+      equal(g.doc.querySelector(".question").textContent, prompt);
+    }
+  });
+
+  await check("C1: expanded teacher guidance is formatted and only shown on teacher turns", win => {
+    for (const [title, expectedLines] of [
+      ["The Christmas Headline Test", [
+        "- Headline A / AI gifts: Assumption: people prefer convenience to personal effort. Evidence: gift-buying surveys, purchasing trends.",
+        "- Headline B / old traditions return: Assumption: younger generations increasingly value tradition. Evidence: participation across age groups over time.",
+        "- Headline C / virtual tourism: Assumption: digital experiences can replace physical travel. Evidence: travel statistics, consumer behaviour.",
+        "- Is this a temporary trend or a long-term change?",
+      ]],
+      ["A Christmas Gift With No Price Tag", [
+        "- A balanced position: A gift can be expensive and thoughtful. The recipient's circumstances may matter more than its price.",
+        "Examples to offer if the discussion stalls: a handmade photo album, paying for someone's course, organizing a family reunion, replacing an essential broken appliance.",
+        "Optional teacher question: Can you think of a gift that costs nothing but would mean a great deal to someone?",
+      ]],
+    ]) {
+      const teacher = c1Card(win, title);
+      const notes = teacher.doc.querySelector(".teacherNotes > div");
+      equal(win.getComputedStyle(notes).whiteSpace, "pre-line");
+      const lines = notes.textContent.split("\n");
+      for (const line of expectedLines) equal(lines.includes(line), true);
+
+      const student = c1Card(win, title, {turn: 1});
+      equal(student.doc.querySelector(".teacherNotes"), null);
+      for (const line of expectedLines) equal(student.get("dialog").textContent.includes(line), false);
+    }
+  });
+
+  await check("C1: Investment Pitch transfers an existing decoration only on acceptance", win => {
+    const title = "The Christmas Investment Pitch";
+    for (const turn of [0, 1]) {
+      const opponent = 1 - turn;
+      const g = c1Card(win, title, {turn, decorations: [opponent]});
+      equal(g.doc.querySelector(".actions .award").disabled, false);
+      const position = g.doc.querySelector(".ornament").style.cssText;
+      g.action("Accepted");
+      equal(g.scores(), turn === 0 ? [1,0] : [0,1]);
+      equal(g.decorationOwners(), [turn === 0 ? "teacher" : "student"]);
+      equal(g.doc.querySelector(".ornament").style.cssText, position);
+      equal(g.next(), 2);
+    }
+    const declined = c1Card(win, title, {decorations: [1]});
+    declined.action("Declined / no decoration");
+    equal(declined.scores(), [0,1]);
+    equal(declined.next(), 2);
+
+    const unavailable = c1Card(win, title, {decorations: [0]});
+    equal(unavailable.doc.querySelector(".actions .award").disabled, true);
+    unavailable.action("Accepted");
+    equal(unavailable.scores(), [1,0]);
+    equal(unavailable.next(), 1);
+    unavailable.action("Declined / no decoration");
+    equal(unavailable.scores(), [1,0]);
+    equal(unavailable.next(), 2);
+  });
+
+  await check("C1: Christmas Generosity awards one decoration per player only on acceptance", win => {
+    const title = "The Case for Christmas Generosity";
+    for (const turn of [0, 1]) {
+      const g = c1Card(win, title, {turn});
+      g.action("Accepted");
+      equal(g.scores(), [1,1]);
+      equal(g.decorationOwners(), ["teacher", "student"]);
+      equal(g.next(), 2);
+    }
+    const declined = c1Card(win, title);
+    declined.action("Declined / no decoration");
+    equal(declined.scores(), [0,0]);
+    equal(declined.next(), 2);
+  });
 
   await check("Shuffled permutations and Door 24 fixed to the Festive Food Table wreath", win => {
     const g = game(win);
