@@ -63,11 +63,28 @@ function play(actor, roomId, revision, action, number) {
 const denied = { code: "functions/permission-denied" };
 const illegal = { code: "functions/failed-precondition" };
 
+test("the Classroom entry still plays locally with the network disconnected", { timeout: 30000 }, async t => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(origin);
+  await page.context().setOffline(true);
+  await page.getByRole("button", { name: "Door 1", exact: true }).click();
+  const title = await page.locator("#dialog h2").textContent();
+  assert.equal(await page.locator(".teacherNotes > div").textContent(),
+    bank.find(card => card[2] === title)[4]);
+  await page.locator("#dialog button.award:enabled").click();
+  assert.equal(await page.locator("#doors").textContent(), "1");
+});
+
 test("two browsers share cards, decorations, reloads, reconnects and the Finale", { timeout: 90000 }, async t => {
   const [teacherBrowser, studentBrowser] = await Promise.all([chromium.launch(), chromium.launch()]);
   t.after(() => Promise.all([teacherBrowser.close(), studentBrowser.close()]));
   const teacher = await teacherBrowser.newPage({ viewport: { width: 1440, height: 900 } });
   const student = await studentBrowser.newPage({ viewport: { width: 1440, height: 900 } });
+  // The Auth emulator's mock account picker includes optional CDN styling.
+  await teacher.context().route(url => ["unpkg.com", "fonts.googleapis.com", "fonts.gstatic.com"].includes(url.hostname),
+    route => route.abort());
   const studentResponses = [];
   const studentRequests = [];
   student.on("request", request => studentRequests.push(request.url()));
@@ -82,15 +99,6 @@ test("two browsers share cards, decorations, reloads, reconnects and the Finale"
   const score = async page => [Number(await page.locator("#ts").textContent()), Number(await page.locator("#ss").textContent())];
 
   await teacher.goto(origin);
-  await teacher.context().setOffline(true);
-  const classroomDoor = door(teacher, 1);
-  await classroomDoor.click();
-  const classroomTitle = await teacher.locator("#dialog h2").textContent();
-  assert.equal(await teacher.locator(".teacherNotes > div").textContent(),
-    bank.find(card => card[2] === classroomTitle)[4]);
-  await teacher.locator("#dialog button.award:enabled").click();
-  assert.equal(await teacher.locator("#doors").textContent(), "1");
-  await teacher.context().setOffline(false);
   await teacher.getByRole("link", { name: "Online Multiplayer" }).click();
   await teacher.waitForURL(origin + "/online/");
   await teacher.selectOption("#level", "B1");
@@ -99,6 +107,7 @@ test("two browsers share cards, decorations, reloads, reconnects and the Finale"
   const popupPromise = teacher.waitForEvent("popup");
   await teacher.click("#createRoom");
   const popup = await popupPromise;
+  await popup.waitForFunction(() => document.querySelector("#title .js-provider-id")?.textContent === "Google.com");
   await popup.getByText("Add new account", { exact: false }).click();
   await popup.locator("#email-input").fill("teacher@example.com");
   await popup.locator("#sign-in").click();
