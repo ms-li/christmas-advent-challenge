@@ -157,16 +157,12 @@ select,.control{color:#ffe7bb;background:#3a1b1d;border:1px solid #bb996a;border
 @media(prefers-reduced-motion:reduce){.ornament.new{animation:none}}
 @media(orientation:landscape) and (max-height:600px){.ornament{width:min(clamp(16px,2.25vw,29px),var(--fit))}}
 @media(max-width:700px){#bottom #message{display:none}#bottom #footerNext{max-width:70%}}
-#onlineStatus:not(:empty){font:600 12px system-ui,sans-serif;color:#ffe1a5}
-#onlinePanel{color:var(--ink);background:#102921;border:1px solid #bd975d;border-radius:12px;width:min(90vw,440px)}
-#onlinePanel::backdrop{background:#071711db}
-#onlinePanel input{width:100%;margin:8px 0}
-#onlinePanel .control{margin:4px 4px 4px 0}
+#onlineMode{text-decoration:none;white-space:nowrap}
 </style></head>
 <body><header><h1>❄ Christmas Advent Challenge</h1><div class="controls">
 <label><span class="controlLabel">Level</span><select id="level"><option>B1</option><option selected>B2</option><option>C1</option></select></label>
 <label><span class="controlLabel">Scene</span><select id="theme"><option value="village">Snowy Mountain Village</option><option value="workshop">Santa's Workshop</option><option value="food">Festive Food Table</option><option value="winter">Winter Town Square</option></select></label>
-<button class="control selected" id="classroom">Classroom ✓</button><button class="control" id="online">Online room</button><span id="onlineStatus" role="status"></span><button class="control" id="new">New Game</button><button class="control danger" id="end">End Session</button>
+<button class="control selected" id="classroom">Classroom ✓</button><a class="control" id="onlineMode" href="./online/">Online Multiplayer</a><button class="control" id="new">New Game</button><button class="control danger" id="end">End Session</button>
 </div></header>
 <div class="line"><span><strong id="turn">Teacher's turn</strong> · Find door <strong id="nextDoor">1</strong></span><div class="scores"><span>⚪ Teacher: <strong id="ts">0</strong></span><span>🔴 Student: <strong id="ss">0</strong></span><span><strong id="doors">0</strong>/24 opened</span></div></div>
 <main id="sceneWrap"><section id="scene" data-theme="village" aria-label="Christmas advent board and shared scoring tree"><div id="winterPanels" aria-hidden="true"><div class="winterPanel left"></div><div class="winterPanel right"></div></div><div id="hotspots"></div></section></main>
@@ -188,21 +184,82 @@ select,.control{color:#ffe7bb;background:#3a1b1d;border:1px solid #bb996a;border
     </div>
   </div>
 </dialog>
-<dialog id="onlinePanel" aria-labelledby="onlineTitle">
- <h2 id="onlineTitle">Online room</h2>
- <p id="onlineMessage" role="status"></p>
- <input id="invitation" aria-label="Student invitation link" readonly hidden>
- <button class="control" id="copyInvite" hidden>Copy invitation</button>
- <button class="control" id="makeInvite" hidden>Create a new invitation</button>
- <button class="control" id="removeStudent" hidden>Remove student and create invitation</button>
- <button class="control" id="createRoom">Sign in and create room</button>
- <button class="control" id="unlockClassroom">Sign in for Classroom teacher notes</button>
- <form method="dialog"><button class="control">Close</button></form>
-</dialog>
 <div id="modal" hidden><section class="dialog" id="dialog" role="dialog" aria-modal="true" aria-label="Christmas challenge"></section></div>
-<script src="cards.js"></script>
-<script src="game-rules.js"></script>
 <script>
+const BANK=[
+["B1","conf","The Unwanted Present","Tell us about a present you received but didn't really want. What was it? What did you say to the person who gave it to you?","The student may invent an example. Look for a past-tense narrative and a reaction."],
+["B1","conf","Christmas Gone Wrong","Describe a Christmas celebration when something went wrong. What happened, and how did everyone react?","Can be fictional. Ask whether it was funny at the time or only later."],
+["B1","brain","The Candle Puzzle","You light five candles. After ten minutes, two candles stop burning. The other three burn until there is nothing left. How many candles are left?","Two candles."],
+["B1","brain","The Secret Christmas Message","Someone sends you this message: ‘I will bring the Christmas tree, but you must bring the STAR.’ You arrive with a star-shaped decoration. Your friend laughs and says, ‘That's not the star I meant!’ What else could your friend mean?","A famous person or the most important person at the celebration. Accept reasonable interpretations."],
+["B1","picture","The Christmas Disaster","Look at the picture. Find four problems. What do you think happened five minutes before this moment?","Planned illustration: a falling tree, spilled drinks, broken decorations and an employee with a ladder."],
+["B1","picture","The Wrong Delivery","Look at the picture. What has the delivery driver brought? Why is this a problem? What should the family do now?","Planned illustration: an oversized Christmas tree at a small apartment."],
+["B1","dilemma","The Last-Minute Invitation","Your colleague invites you to a Christmas dinner tomorrow. You already have plans to relax at home. Do you accept or refuse? Explain how you would reply politely.","Look for a polite response."],
+["B1","dilemma","The Christmas Budget","You have €100 for Christmas gifts. Would you buy one expensive present or several small ones? Who would receive them, and why?","Follow-up: what if prices increase?"],
+["B1","word","Festive Word Detective","Describe the word ‘mistletoe’ without saying its name. Your opponent must guess it.","Answer: mistletoe."],
+["B1","word","The Mystery Object","Describe ‘wrapping paper’ without saying the words ‘wrapping’ or ‘paper’. Your opponent must guess.","Answer: wrapping paper."],
+["B1","luck","Christmas Compliment","Give your opponent a sincere Christmas compliment using at least two complete sentences. If they accept it, you both receive one decoration.","Award both players a decoration if accepted.","both"],
+["B1","luck","Santa’s Small Favour","Ask your opponent politely to give you one of their decorations. You must explain why you deserve it. They decide whether to agree.","Can appear only if opponent has at least one decoration.","transfer1"],
+["B2","conf","The Gift You Had to Pretend to Love","Tell us about a time you had to pretend you liked a present. How did you handle the situation? Would you react differently today?","Real or fictional; compare the actual and alternative reaction."],
+["B2","brain","The Christmas Message","Your colleague sends you this message: ‘I'm bringing something sweet to the Christmas party. You can eat it, but you can't drink it. People sometimes hang it on Christmas trees, but it isn't something you pack away and use again next year.’ What is it?","A candy cane."],
+["B2","picture","Something Is Suspicious","Study the picture. Find three details that seem suspicious. Suggest two different explanations for what happened.","Planned illustration: an office after a party, overturned chair, Santa hat by an open safe, untouched cake. No single correct interpretation."],
+["B2","picture","The Festive Video Call","Look at the picture. What do you think each person is thinking? Explain the misunderstanding and suggest how the situation could have been avoided.","Planned illustration: remote employee in a formal jacket and Christmas pyjamas, asked to stand up on video."],
+["B2","dilemma","The Company Christmas Party","Your company can either organize an expensive Christmas party or give every employee a modest bonus. Which option would you recommend to management? Defend your decision.","Follow-up: what if most employees work remotely?"],
+["B2","dilemma","The Re-Gifted Present","You discover that a friend has given you a Christmas present that you gave them two years ago. Would you mention it, joke about it or say nothing? Explain the possible consequences.","What if it was your manager?"],
+["B2","word","Holiday Taboo: Secret Santa","Explain ‘Secret Santa’ without using ‘secret’, ‘Santa’, ‘gift’, ‘present’ or ‘Christmas’. Your opponent must guess the tradition.","Answer: Secret Santa."],
+["B2","word","Holiday Taboo: Christmas Bonus","Explain ‘Christmas bonus’ without using ‘Christmas’, ‘bonus’, ‘money’, ‘salary’ or ‘extra’. Your opponent must guess the expression.","Answer: Christmas bonus."],
+["B2","luck","A Christmas Deal","You want two of your opponent’s Christmas decorations in exchange for one of yours. Make one persuasive speech explaining why your opponent should accept. They must accept or refuse. You cannot change your offer or make another argument.","Only available if active player has at least one and opponent has at least two.","trade2"],
+["B2","luck","The Festive Challenge","Challenge your opponent to name five Christmas-related objects in 15 seconds. If they succeed, they receive one decoration. Otherwise, you receive one.","Timer run by players; award according to result.","opponentchallenge"],
+["C1","conf","Christmas Expectations","Describe a situation in which social expectations around Christmas influenced a decision you made. Looking back, was that influence justified?","A fictional example is fine."],
+["C1","conf","The Gift That Sent the Wrong Message","Recall or invent a situation where a well-intentioned Christmas gift created an awkward misunderstanding. Explain the assumptions behind it and how the relationship could recover.","Encourage nuanced interpretation."],
+["C1","brain","The Christmas Logic Puzzle","Four colleagues—Anna, Ben, Carla and David—each bring one different item to a Christmas party: a cake, a bottle of wine, decorations and a speaker. David brings the cake. Anna brings neither food nor drink. Ben brings neither the cake nor the speaker. Carla doesn't bring wine. Anna doesn't bring decorations. Who brings each item?","David cake, Anna speaker, Ben wine, Carla decorations."],
+["C1","brain","The Christmas Email","An employee accidentally sends a Christmas greeting to the entire company, including a sentence clearly intended for just one colleague: ‘Let's hope management doesn't discover what happened at the party.’ You have to respond as the department manager. What would you write to the whole company, and what would you say privately to the employee?","Evaluate discretion, tone and distinction between public and private responses."],
+["C1","picture","The Unspoken Office Conflict","Study the picture. Identify subtle signs of disagreement between the people shown. Give two competing interpretations and explain which one you find more convincing.","Planned illustration: tense elegant corporate dinner with subtle seating and body-language clues."],
+["C1","picture","The Problem Nobody Is Mentioning","Look closely at the picture. What organizational or interpersonal problem could be hidden behind this cheerful Christmas scene? Support your interpretation with specific visual details.","Planned illustration: company holiday photo; exhausted organizer, empty seats, distracted staff and smiling managers."],
+["C1","dilemma","The Christmas Tradition Nobody Expected","Your international team wants to introduce a new Christmas tradition that everyone can enjoy, regardless of nationality or personal beliefs. You have three proposals: a surprise gift exchange, a team charity challenge, or a shared festive meal. Which would you recommend? Explain how you would make it genuinely enjoyable rather than another obligatory company event.","Look for a creative, inclusive proposal."],
+["C1","dilemma","The Perfect Christmas Algorithm","Imagine an AI system that could choose the perfect Christmas present for everyone by analysing their habits, preferences and past purchases. Would you trust it to choose gifts for your family and friends, or would that take away something important about giving presents? Consider both sides before explaining your decision.","Discuss personalization, privacy and emotional value."],
+["C1","word","Christmas Taboo: Commercialization","Explain ‘commercialization of Christmas’ without using ‘commercial’, ‘business’, ‘shopping’, ‘money’ or ‘consumerism’. Your opponent must identify the concept.","Accept equivalent wording."],
+["C1","word","Christmas Taboo: Social Obligation","Explain ‘social obligation’ in the context of Christmas without using ‘social’, ‘obligation’, ‘pressure’, ‘expectation’ or ‘duty’. Your opponent must guess the expression.","Accept semantically equivalent formulations."],
+["C1","luck","The Diplomatic Exchange","You want two Christmas decorations belonging to your opponent in exchange for one of yours. Make one convincing argument. Acknowledge a possible objection and explain why your offer is still attractive. Your opponent must accept or refuse. There are no counteroffers or second attempts.","Active player needs one decoration and opponent needs two.","trade2"],
+["C1","luck","The Christmas Gamble","Santa offers you a gamble. Take one guaranteed decoration, or risk it for a chance to win three. Before making your decision, explain what you would choose and why.","Choose one guaranteed decoration or a 50/50 chance of three or zero.","gamble"],
+["C1","conf","A Christmas Tradition From the Future","Imagine that someone from the year 2075 visits your Christmas celebration. They are surprised by three things:\n\n• People still exchange physical presents.\n• Families spend hours preparing food.\n• Many people travel long distances to celebrate together.\n\nWhich of these traditions do you think will survive until 2075? Which might disappear, and why? What might replace it?","Encourage predictions with different degrees of certainty. Challenge the assumption that technological progress automatically makes traditional celebrations obsolete. Optional: Which part of today's Christmas would your visitor find most valuable?"],
+["C1","brain","The Christmas Prediction Paradox","Two experts make very different predictions about Christmas in 2050.\n\nExpert A: ‘AI will make Christmas more personal than ever.’\nExpert B: ‘AI will make Christmas less personal than ever.’\n\nCan both predictions be correct?\n\nExplain how the same technology could create these opposite outcomes. Give at least one convincing example for each prediction.","Both predictions can be valid. AI might improve personalization through tailored experiences while reducing human effort and genuine thoughtfulness. Look for an explanation of the apparent contradiction rather than simply choosing one expert."],
+["C1","dilemma","The Christmas Memory Machine","In 2045, a new technology allows people to experience their happiest Christmas memories again, exactly as they remember them. You can spend one evening inside a memory, seeing and hearing everything as if it were happening now.\n\nWould you use this technology?\n\nConsider three possibilities:\n\nA. Revisit one of your happiest childhood Christmases.\nB. Share an important Christmas memory with someone who wasn't there.\nC. Refuse the experience and create new memories instead.\n\nWhich appeals to you most? Could repeatedly revisiting happy memories have unexpected consequences?","Explore nostalgia, the reliability of memory, emotional attachment and living in the present. No personal disclosure required; hypothetical answers are acceptable. Encourage nuanced speculation."],
+["C1","word","The Future Christmas Taboo","Explain all THREE of these concepts to your opponent without using the forbidden words.\n\n1. DIGITAL IMMORTALITY — forbidden: death, forever, computer, consciousness.\n2. ARTIFICIAL NOSTALGIA — forbidden: past, memory, fake, emotion.\n3. VIRTUAL FAMILY REUNION — forbidden: online, relatives, meeting, screen.\n\nYour opponent must identify each concept.","Accept equivalent expressions that demonstrate understanding. Encourage precise paraphrasing and meaningful examples. The opponent guesses each concept. Do NOT append an extra discussion question or activity."],
+["C1","luck","The Christmas Investment Pitch","Your opponent is considering whether to give you one of their Christmas decorations.\n\nYou must convince them that giving you the decoration would be a worthwhile investment.\n\nChoose one strategy:\n\nA. Present a logical argument about future returns.\nB. Appeal to their generosity and long-term reputation.\nC. Offer a creative benefit that costs you no decorations.\n\nMake your case. Your opponent decides whether to transfer one decoration to you.","Evaluate the argument, persuasive strategy and response to objections. Mechanic: `transfer1`. No reference to separate trees.","transfer1"],
+["C1","dilemma","The Christmas That Never Ends","Imagine a future in which people can extend their Christmas holiday for as long as they want. Everything is provided: food, entertainment, accommodation and unlimited free time. However, the rest of the world continues as normal.\n\nWould you spend two weeks, two months or an entire year in this Christmas environment?\n\nAt what point might the experience stop feeling special? Explain whether scarcity, anticipation and ordinary routines make celebrations more meaningful.","Encourage discussion of diminishing enjoyment, opportunity costs and what makes exceptional experiences valuable. No single correct answer. Ask whether the same logic applies to travel, retirement or other leisure activities."],
+["C1","conf","The Christmas Tradition That Might Surprise the World","Imagine that a Christmas tradition from Slovakia becomes internationally popular.\n\nWhich tradition would you nominate, and why?\n\nConsider what makes it distinctive, how people in other countries might interpret it, and whether its meaning would change if millions of people started copying it.","Encourage cultural explanation and comparison without assuming knowledge of any particular foreign tradition. If the student is stuck, suggest Christmas Eve dinner traditions, carp, wafers with honey or visiting family."],
+["C1","brain","The Christmas Headline Test","Imagine that these three headlines appear in December 2035:\n\nA. ‘AI-Generated Christmas Gifts Are Now More Popular Than Handmade Ones’\nB. ‘Young People Bring Back Forgotten Christmas Traditions’\nC. ‘Christmas Tourism Falls as Virtual Travel Becomes Mainstream’\n\nWhich headline seems most believable? Which seems least believable?\n\nIdentify one hidden assumption in each headline and explain what evidence you would need before believing it.","Help students distinguish between an interesting headline and a conclusion supported by evidence.\n\n- Headline A / AI gifts: Assumption: people prefer convenience to personal effort. Evidence: gift-buying surveys, purchasing trends.\n- Headline B / old traditions return: Assumption: younger generations increasingly value tradition. Evidence: participation across age groups over time.\n- Headline C / virtual tourism: Assumption: digital experiences can replace physical travel. Evidence: travel statistics, consumer behaviour.\n\nUseful teacher prompts:\n- What is this headline asking us to believe?\n- Could there be another explanation?\n- What information would convince you?\n- Is this a temporary trend or a long-term change?\n\nThe objective is critical thinking, not guessing which prediction is correct."],
+["C1","dilemma","A Christmas Gift With No Price Tag","A wealthy friend tells you that the best Christmas presents cannot be bought.\n\nYour colleague disagrees: ‘That's easy to say when you have enough money.’\n\nBoth arguments sound reasonable. Which one do you find more convincing?\n\nExplain what a genuinely valuable gift might look like in different circumstances.","Possible arguments to help the discussion:\n- In favour of meaningful, inexpensive gifts: Thoughtfulness, personal effort, shared experiences and knowing the recipient well can matter more than price.\n- In favour of financial value: A useful expensive gift can genuinely improve someone's life. Financial security can also make it easier to dismiss the importance of money.\n- A balanced position: A gift can be expensive and thoughtful. The recipient's circumstances may matter more than its price.\nExamples to offer if the discussion stalls: a handmade photo album, paying for someone's course, organizing a family reunion, replacing an essential broken appliance.\nOptional teacher question: Can you think of a gift that costs nothing but would mean a great deal to someone?"],
+["C1","word","Christmas, But Make It Precise","Explain these three expressions to your opponent, using the hints to help you. Your opponent must identify each expression.\n\n1. SENTIMENTAL VALUE\n\nHint: Why might an old, inexpensive object be more important to someone than a new, expensive one?\n\n2. CULTURAL APPROPRIATION\n\nHint: Think about people using traditions or symbols from another culture without understanding their meaning or history.\n\n3. GENERATIONAL DIVIDE\n\nHint: Think about disagreements between grandparents, parents and younger people about traditions, technology or lifestyle.","- Sentimental value: Importance based on personal meaning or emotional connections rather than financial worth.\n- Cultural appropriation: Use of elements from another culture, sometimes without understanding, acknowledgement or respect for their significance.\n- Generational divide: Differences in attitudes, values or experiences between age groups.\nAccept accurate explanations with examples, even if the opponent uses a different but equivalent expression.\nNo forbidden words. The challenge is to communicate three abstract concepts clearly, using the hints."],
+["C1","luck","The Case for Christmas Generosity","You have a chance to win one Christmas decoration for both yourself and your opponent.\n\nConvince your opponent that sharing the reward is better than competing for it.\n\nUse a convincing opening, at least one argument and a strong closing statement. Your opponent decides whether to accept the proposal.","The active player makes the argument. If accepted, both players receive one decoration. The student can use professional persuasion language naturally. Mechanic: `both`.","both"],
+["C1","dilemma","Christmas Without Borders","Imagine that in 2060, travelling anywhere in the world takes less than one hour and costs almost nothing.\n\nPeople could celebrate Christmas with relatives in several countries on the same day.\n\nWould this make Christmas better, or would something important be lost?\n\nConsider family relationships, local traditions, the meaning of home and how people might celebrate differently.","Encourage speculation about benefits and unintended consequences. The scenario is hypothetical; ask students to explain what changes in behaviour it could cause, rather than evaluating whether the technology is realistic."],
+["B2","conf","The Christmas Lie That Grew","You told a small lie to avoid attending a Christmas event. Unfortunately, the person who invited you now wants to know all the details. Invent the original lie, then explain how it becomes increasingly difficult to maintain.","Ask one unexpected follow-up question. Look for a coherent explanation, improvisation and appropriate past tenses."],
+["B2","conf","The Unwritten Christmas Rule","Every workplace has unwritten rules. Consider these examples:\n\n• Nobody is allowed to leave the Christmas party before the CEO.\n• The newest employee must organize the Secret Santa exchange.\n• Anyone who mentions work during Christmas lunch has to buy the next round of drinks.\n\nChoose one example or invent your own. Explain why this rule exists, who benefits from it, and what happens when someone breaks it.","Ask whether the rule encourages team spirit or creates unnecessary social pressure."],
+["B2","word","The Forbidden Christmas Advertisement","You have to persuade someone to buy a Christmas tree without using ‘Christmas’, ‘tree’, ‘green’, ‘decorations’ or ‘holiday’. Your opponent decides whether your advertisement is convincing.","Watch for prohibited words, circumlocution, persuasive language and an actual selling point."],
+["B2","luck","The Christmas Negotiator","Your opponent has one decoration that you want. Convince them to give it to you. You may offer favours, make promises or appeal to Christmas generosity—but you cannot offer a decoration in return. Your opponent decides whether to accept.","If accepted, transfer one ornament from opponent to active player; otherwise neither receives anything. The offer must be made only once.","transfer1"],
+["B2","brain","The Secret Santa Investigation","Four colleagues — Anna, Ben, Clara and Daniel — exchange Secret Santa presents. Everyone gives one present and receives one. Nobody buys for themselves.\n\nAnna buys for Clara. Clara does not buy for Anna or Ben. Ben does not buy for Daniel.\n\nCan you work out who buys for whom? Explain your reasoning.","Answer: Anna → Clara; Clara → Daniel; Ben → Anna; Daniel → Ben. Ask the student to explain how they eliminated the other possibilities."],
+["B2","brain","The Christmas Delivery Mystery","A company orders three Christmas deliveries: chocolates, wine and a gift basket. They arrive on Monday, Tuesday and Wednesday, one per day.\n\nThe wine arrives after the chocolates. The gift basket does not arrive on Monday. The chocolates do not arrive on Tuesday.\n\nCan you identify the delivery day of each item? Or is there information missing? Defend your conclusion.","The information is insufficient for a unique answer. Chocolates arrive Monday. Wine may arrive Tuesday and the gift basket Wednesday, or vice versa. Reward recognizing the missing information."],
+["B2","dilemma","The Christmas Eve Deadline","A major client asks your team to finish an important project by December 24. Your team had already agreed to take time off, and the original deadline was January 5.\n\nYou can refuse, offer a limited delivery before Christmas, or ask colleagues to work during their holiday.\n\nWhat would you propose to the client? How would you explain your decision without damaging the relationship?","Push for an actual response to the client, not just an opinion. Follow up: What if this client generates 40% of your company's revenue?"],
+["B2","word","The Christmas Emergency Explanation","Your opponent has to guess three expressions. Explain them without using the forbidden words.\n\n1. MISTLETOE — forbidden: kiss, plant, Christmas\n2. ADVENT CALENDAR — forbidden: December, chocolate, doors\n3. BAUBLE — forbidden: ball, tree, decoration\n\nYou may skip one expression, but then you must explain the other two without using gestures.","Allow synonyms but not variations of forbidden words. To complete the challenge, communicate at least two expressions. The opponent should guess, not read the target words."],
+["B2","luck","The Generous Santa","Your goal is to persuade your teacher that both of you deserve one Christmas decoration.\n\nPresent your proposal. Explain why rewarding both players would be a fair and beneficial decision.\n\nYou may begin with:\n• ‘I'd like to put forward a proposal that benefits both of us.’\n• ‘I believe this would be a fair arrangement because...’\n• ‘From my perspective, we both deserve recognition for...’\n• ‘I hope you'll agree that this is a reasonable solution.’\n\nYour teacher may ask one challenging question. Respond convincingly to secure the deal.","The student presents the argument regardless of whose turn it is. If the teacher accepts, both players receive one ornament. Otherwise, neither receives one.","both"],
+["B2","conf","The Christmas Tradition You'd Cancel","Choose one Christmas tradition that you would remove permanently:\n\nA. Buying presents for adult relatives\nB. Company Christmas parties\nC. Sending Christmas cards\nD. Preparing an elaborate Christmas dinner\n\nExplain your choice. Your opponent must defend the tradition and try to change your mind.","A short two-sided argument. Encourage acknowledgement of an opposing viewpoint, not just criticism."],
+["B2","dilemma","The December Handover","Your colleague is leaving for a two-week Christmas holiday tomorrow. They assure you that everything is under control, but you discover that three important client questions remain unanswered.\n\nYour colleague says: ‘Don't worry. They probably won't contact us until January.’\n\nYou have 15 minutes before your colleague leaves.\n\nWhat three things would you do or ask first? Then explain how you would respond to their reassurance.","Look for prioritisation, ownership, client expectations and a realistic handover. Ask the student to phrase at least one question diplomatically, rather than simply blaming the colleague."],
+["B2","conf","The Christmas Tradition Exchange","You can borrow one Christmas tradition from another country and introduce it in Slovakia.\n\nChoose one:\n\nA. Iceland: giving books on Christmas Eve and spending the evening reading.\nB. Japan: enjoying a special fried-chicken Christmas meal.\nC. Sweden: watching a traditional Donald Duck Christmas TV programme.\n\nWhich would you introduce, and which would you definitely not introduce? Explain your choices and compare them with Slovak traditions.","Ask what would make the chosen tradition appealing locally. The student can suggest a fourth tradition they already know. Encourage comparisons and explanations, not just preferences."],
+["B2","brain","The Christmas Connection","What connects the following five things?\n\nA candle, a calendar, a wreath, a countdown and the number four.\n\nFind the Christmas connection and explain how at least three items relate to it. Then think of one more object that belongs to the same theme.","Answer: Advent. Four candles on an Advent wreath, an Advent calendar and counting down to Christmas. Accept other well-explained connections."],
+["B2","dilemma","The Perfect Christmas Upgrade","You can improve Christmas in just ONE of these ways:\n\nA. Everyone receives an extra three days off.\nB. All Christmas shopping is done for you, with perfect gifts chosen automatically.\nC. Christmas food is prepared and the kitchen cleans itself.\nD. You can spend Christmas anywhere in the world, with travel paid for.\n\nChoose your favourite. Your opponent chooses a different option. Each of you tries to persuade the other that your upgrade would make Christmas better.","Light-hearted debate with no time limit. Encourage practical benefits, possible disadvantages and a final decision."],
+["B1","conf","The Christmas Habit I Can't Explain","Which of these Christmas habits do you know?\n\nA. Buying too much food.\nB. Keeping old Christmas decorations.\nC. Listening to the same Christmas songs every year.\nD. Buying presents at the last minute.\n\nChoose two. Why do people do these things? Do you do them too? Which habit would you like to change?","Ask about one chosen habit and a simple example. Use Present Simple; avoid Present Perfect."],
+["B1","dilemma","Christmas Around the World","You can try one Christmas tradition from another country:\n\nA. Iceland: People exchange books on Christmas Eve and spend the evening reading.\nB. Japan: Many families order fried chicken for Christmas dinner.\nC. Sweden: Families traditionally watch a special Donald Duck programme on Christmas Eve.\n\nWhich tradition would you like to try? Which one surprises you most? Compare them with Christmas in Slovakia.","Encourage comparisons using ‘more interesting than’, ‘different from’, ‘I'd prefer’ and ‘In Slovakia, we usually...’. Accept personal preferences."],
+["B1","word","The Christmas Object Challenge","Describe TWO of these Christmas objects without using the forbidden words. Your opponent must guess.\n\n1. SNOWMAN — don't say: snow, winter.\n2. GINGERBREAD — don't say: biscuit, sweet.\n3. CHRISTMAS STOCKING — don't say: sock, present.\n\nChoose which two to describe.","Accept simple, clear explanations. If needed, offer: ‘It's something that...’, ‘You usually see it...’, ‘People use it for...’."],
+["B1","luck","A Christmas Present for Your Opponent","You can give your opponent one Christmas decoration for free—but first, choose a Christmas present for them.\n\nA. A weekend trip\nB. Tickets to a concert\nC. A special dinner\nD. A surprise present of your choice\n\nExplain why your opponent would enjoy it. Your opponent decides if they like your choice. If they say yes, they receive one decoration.","Give two reasons for the gift choice. If the opponent accepts, the opponent receives exactly one decoration; otherwise neither earns anything.","opponentgift"],
+["B1","conf","Three Things About My Christmas","Tell your opponent three things about your Christmas celebrations:\n\n• Two things must be true.\n• One thing must be false.\n\nYour opponent can ask two questions before guessing which statement is false.","Encourage short clear statements and answers. Practise Present Simple for traditions and Past Simple if describing past Christmases. The guessing result doesn't determine the reward."],
+["B1","dilemma","The Office Christmas Playlist","Your team wants Christmas music in the office.\n\nAnna loves traditional Christmas songs.\nBen wants modern Christmas music.\nClara doesn't want Christmas music all day.\n\nYou must choose a plan that works for all three people.\n\nWhat would you suggest? Explain your plan to your opponent.","Possible solutions include a mixed playlist, agreed listening times or headphones. Encourage ‘How about...’, ‘We could...’ and ‘I think this is fair because...’."],
+["B1","conf","My Christmas Favourites","Choose three Christmas favourites:\n\n• One Christmas food\n• One Christmas film or song\n• One Christmas tradition\n\nTell your opponent why you like each one.","Optional teacher follow-up ONLY if the activity finishes quickly: ‘Which ONE could you not imagine Christmas without?’ Do not require a debate."],
+["B1","word","Christmas Without the Name","Your opponent has to guess two Christmas activities. Explain them without using the forbidden words.\n\n1. WRAPPING PRESENTS — don't say: paper, gift.\n2. DECORATING A TREE — don't say: lights, ornaments.\n3. SINGING CHRISTMAS CAROLS — don't say: songs, sing.\n\nChoose two activities to explain.","Accept simple explanations: ‘First...’, ‘Then...’, ‘You need...’ and ‘People usually...’. Avoid the previously repeated gingerbread item."],
+["B1","dilemma","The Christmas Day Off","You receive one extra day off work in December.\n\nWould you use it to:\n\nA. Finish Christmas shopping.\nB. Prepare Christmas food.\nC. Spend time with family or friends.\nD. Relax and do nothing.\n\nChoose one. Your opponent chooses another. Try to convince each other that your choice is better.","Focus on giving reasons, describing plans and reacting to a different opinion. No time limit."],
+["B1","luck","The Christmas Teamwork Challenge","You and your opponent can both win one Christmas decoration.\n\nTogether, name six things people do to prepare for Christmas. Take turns: you say one activity, then your opponent says another.\n\nYou cannot repeat an activity. Try to use a complete sentence each time.\n\nIf you find six different activities together, you both receive one decoration.","Examples: We buy presents. We decorate the house. We prepare dinner. We visit family. We send cards. We bake biscuits. Both receive a decoration only if they produce six distinct activities.","both"],
+["B1","dilemma","The Christmas Survival Kit","Imagine you are spending Christmas in a small mountain cottage. Heavy snow arrives, and you cannot leave for two days. You have food and heating, but no internet.\n\nYou can take THREE things:\n\nA. A board game\nB. A box of chocolates\nC. A good book\nD. A guitar\nE. A collection of Christmas films\nF. A bottle of wine\n\nChoose three and explain your reasons.","No correct answer. Encourage ‘I'd choose...’, ‘We could...’, ‘I'd rather...’ and simple reasons. No additional opponent task."],
+["B1","conf","Christmas in 2040","Imagine Christmas in the year 2040.\n\nWhich of these things do you think will happen?\n\nA. Robots will prepare Christmas dinner.\nB. AI will choose most Christmas presents.\nC. People will travel less and celebrate Christmas online.\nD. Traditional Christmas markets will still be popular.\n\nChoose TWO predictions. Explain why you think they will or won't happen. Which change would you welcome?","Practise will / won't for predictions and straightforward opinions. Optional follow-up: ‘Which Christmas tradition will never disappear?’"]
+];
 const PICTURE_ILLUSTRATIONS={
  "B1":{
   "The Christmas Disaster":["images/challenges/b1-the-christmas-disaster.webp","People gathered in a decorated room at a Christmas party."],
@@ -237,11 +294,34 @@ const TREES={
  winter:{image:"winter-town-square-clean.png",ratio:4/3,crop:[26,10,49,82],tree:[33,19,34,61]}
 };
 const $=id=>document.getElementById(id);
+const shuffle=(arr)=>{arr=[...arr];for(let i=arr.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr};
+const DOOR_COUNT=24;
 const FOOD_WREATH_INDEX=7;
 let state;
-let onlineGame = null;
-let classroomNotes = globalThis.classroomTestNotes;
-const addOrnament = player => AdventRules.addOrnament(state, player);
+
+function canAccept(task){
+ const [mine,opponent]=[state.scores[state.turn],state.scores[1-state.turn]];
+ if(task[5]==="transfer1")return opponent>=1;
+ if(task[5]==="trade2")return mine>=1&&opponent>=2;
+ return true;
+}
+function selectTask(){
+ const remaining=BANK.filter(task=>task[0]===state.level&&!state.used.includes(task));
+ if(!remaining.length)return null;
+
+ // Prefer playable cards. If only transfers remain, their decline action
+ // still lets the class complete the door without creating decorations.
+ const eligible=remaining.filter(canAccept);
+ const candidates=eligible.length?eligible:remaining;
+ const usedByCategory={};
+ for(const task of state.used){
+  const category=task[1];
+  usedByCategory[category]=(usedByCategory[category]||0)+1;
+ }
+ const timesUsed=task=>usedByCategory[task[1]]||0;
+ const min=Math.min(...candidates.map(timesUsed));
+ return shuffle(candidates.filter(task=>timesUsed(task)===min))[0];
+}
 
 function ornamentLayout(ornaments, aspect){
  // Fill a triangular branch grid from the most widely separated points first.
@@ -304,7 +384,7 @@ function doorNumber(theme,index){
  if(index===original)return state.numbers[FOOD_WREATH_INDEX];
  return state.numbers[index];
 }
-const {DOOR_COUNT, canAccept, selectTask, resolveReward, initialGame} = AdventRules;
+const SHAPES=["bauble","star","bell"];
 function ornamentSVG(shape){
  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
  svg.setAttribute("viewBox","0 0 40 44");svg.setAttribute("aria-hidden","true");
@@ -314,6 +394,26 @@ function ornamentSVG(shape){
   bell:'<path d="M18 6a2 2 0 0 1 4 0" stroke="#d4ba83" stroke-width="2" fill="none"/><path d="M12 16a8 8 0 0 1 16 0v9c0 3 2 5 5 8H7c3-3 5-5 5-8Z" fill="currentColor" stroke="#d4ba83" stroke-width="1.4"/><path d="M15 15c-2 5-2 9-2 12" stroke="#fff" stroke-width="2.5" opacity=".24" fill="none"/><circle cx="20" cy="35" r="4" fill="#d5b987"/>'
  };
  svg.innerHTML=paths[shape]||paths.bauble;return svg;
+}
+function syncScores(){state.scores=[0,1].map(p=>state.ornaments.filter(o=>o.owner===p).length)}
+function addOrnament(player){
+ const id=++state.nextOrnamentId;
+ state.ornaments.push({id,owner:player,shape:SHAPES[Math.floor(Math.random()*SHAPES.length)]});
+ syncScores();
+}
+function giveOrnament(from,to){
+ const possible=state.ornaments.filter(o=>o.owner===from);
+ if(!possible.length)return false;
+ possible[Math.floor(Math.random()*possible.length)].owner=to;
+ syncScores();return true;
+}
+function exchangeOrnaments(player){
+ const them=1-player;
+ if(state.scores[player]<1||state.scores[them]<2)return false;
+ const offered=state.ornaments.find(o=>o.owner===player);
+ const received=state.ornaments.filter(o=>o.owner===them).slice(0,2);
+ offered.owner=them;for(const o of received)o.owner=player;
+ syncScores();return true;
 }
 function drawOrnaments(){
  const {image,ratio,crop:[cx,cy,cw,ch],tree:[x,y,w,h]}=TREES[$("theme").value];
@@ -395,9 +495,8 @@ function render(){
   Object.assign(button.style,{left:x+"%",top:y+"%",width:w+"%",height:h+"%"});
   button.textContent=number;
   button.setAttribute("aria-label","Door "+number+(opened?", completed":""));
-  button.disabled=opened||state.ended||state.active!==null||Boolean(onlineGame && !onlineGame.ready);
-  const board=state;
-  button.onclick=()=>{if(state===board)openDoor(index)};
+  button.disabled=opened||state.ended||state.active!==null;
+  button.onclick=()=>openDoor(index);
   wrap.append(button);
  });
  fitScene();
@@ -405,39 +504,17 @@ function render(){
 function showModal(){const m=$("modal");m.hidden=false}
 function hideModal(){state.active=null;$("modal").hidden=true;$("dialog").replaceChildren();render()}
 function actionButton(txt,cb,klass=""){const btn=document.createElement("button");btn.textContent=txt;btn.className=klass;btn.onclick=cb;return btn}
+function addPoints(p,n){for(let i=0;i<n;i++)addOrnament(p);finish()}
 function finish(){state.opened.push(state.active.number);state.used.push(state.active.task);state.turn=1-state.turn;hideModal();if(state.opened.length===DOOR_COUNT)finale(true)}
-function resolveChallenge(action){
- if(onlineGame){void onlineGame.play(action, state.active.number);return}
- const {valid,gamble}=resolveReward(state,state.active.task,action);
- if(!valid)return;
- if(gamble!==null)window.alert(gamble?"You won 3 decorations!":"No decorations this time.");
- finish();
-}
-function dismissChallenge(){
- if(onlineGame){void onlineGame.play("close",state.active.number);return}
- hideModal();
-}
 function openDoor(index){
  if(state.ended||state.active!==null)return;
  const number=doorNumber($("theme").value,index),next=state.opened.length+1;
  if(state.opened.includes(number))return;
  if(number!==next){$("message").textContent="Find door "+next+" to continue!";return}
- if(onlineGame){void onlineGame.play("open",number);return}
- const task=selectTask(state,BANK);
- if(!task){$("message").textContent="No unused approved challenges remain for this level.";return}
- state.active={number,task};render();renderChallenge();
-}
-
-function showTeacherNote(note){
- const notes=$("challengeNotes");
- if(notes)notes.querySelector("div").textContent=note || "Teacher notes unavailable.";
-}
-
-function renderChallenge(){
- const active=state.active;
- const {number,task}=active;
- const d=$("dialog");d.replaceChildren();
- const close=document.createElement("button");close.type="button";close.className="modalClose";close.textContent="×";close.setAttribute("aria-label","Close challenge; keep door closed");close.onclick=()=>{if(state.active===active)dismissChallenge()};d.append(close);
+ const task=selectTask();
+ if(!task){$("message").textContent="No unused approved challenges remain for this level. We need more content for a full 24-door session.";return}
+ state.active={number,task};render();const d=$("dialog");d.replaceChildren();
+ const close=document.createElement("button");close.type="button";close.className="modalClose";close.textContent="×";close.setAttribute("aria-label","Close challenge; keep door closed");close.onclick=hideModal;d.append(close);
  const c=document.createElement("div");c.className="type";c.textContent=CATS[task[1]]+" · "+state.level+" · Door "+number;
  const title=document.createElement("h2");title.textContent=task[2];
  const q=document.createElement("p");q.className="question";q.textContent=task[3];d.append(c,title);
@@ -448,43 +525,47 @@ function renderChallenge(){
    pictureCard.append(image,q);d.append(pictureCard);
  }else d.append(q);
  const teacherTurn=state.turn===0;
- if(onlineGame?.role==="teacher" || (!onlineGame && teacherTurn)){
-   const notes=document.createElement("div");
-   notes.id="challengeNotes";notes.className="teacherNotes";
-   const heading=document.createElement("strong");heading.textContent="Teacher notes / answer";
-   const body=document.createElement("div");notes.append(heading,body);d.append(notes);
-   showTeacherNote(onlineGame ? "Loading teacher notes…" : classroomNotes?.[BANK.indexOf(task)] ||
-     "Open Online room and sign in for Classroom teacher notes.");
- }
+ if(teacherTurn){const notes=document.createElement("div");notes.className="teacherNotes";const heading=document.createElement("strong");heading.textContent="Teacher notes / answer";const body=document.createElement("div");body.textContent=task[4];notes.append(heading,body);d.append(notes)}
  const a=document.createElement("div");a.className="actions";a.style.setProperty("--action-count",teacherTurn?"3":"2");
- const button=(text,action,cls)=>actionButton(text,()=>{if(state.active===active)resolveChallenge(action)},cls);
+ const button=(text,handler,cls)=>actionButton(text,handler,cls);
  const special=task[5];
- const award=()=>button("Award 1 decoration","award","award");
- const noaward=()=>button("No decoration","decline","noaward");
+ function accept(){
+   if(!canAccept(task))return;
+   if(special==="both"){addOrnament(0);addOrnament(1);finish()}
+   else if(special==="transfer1"){giveOrnament(1-state.turn,state.turn);finish()}
+   else if(special==="trade2"){exchangeOrnaments(state.turn);finish()}
+ }
+ const award=()=>addPoints(state.turn,1);
+ const noaward=()=>finish();
  if(special==="opponentgift"){
-   a.append(button("They like it (+1 to opponent)","opponent","award"),
-            button("They don't like it (no reward)","decline","noaward"));
+   a.append(button("They like it (+1 to opponent)",()=>addPoints(1-state.turn,1),"award"),
+            button("They don't like it (no reward)",noaward,"noaward"));
  }else if(special==="both"||special==="transfer1"||special==="trade2"){
-   const accepted=button("Accepted","accept","award");
-   accepted.disabled=!canAccept(state,task);
+   const accepted=button("Accepted",accept,"award");
+   accepted.disabled=!canAccept(task);
    if(accepted.disabled){
      const reminder=document.createElement("p");
      reminder.className="reminder";
      reminder.textContent="There aren’t enough decorations to accept this challenge.";
      d.append(reminder);
    }
-   a.append(button("Declined / no decoration","decline","noaward"),accepted);
+   a.append(button("Declined / no decoration",noaward,"noaward"),accepted);
  }else if(special==="gamble"){
-   a.append(button("Guaranteed +1","award","noaward"),button("Gamble 50/50","gamble","award"));
+   a.append(button("Guaranteed +1",award,"noaward"),button("Gamble 50/50",()=>{
+     const points=Math.random()<.5?3:0;for(let i=0;i<points;i++)addOrnament(state.turn);
+     window.alert(points?"You won 3 decorations!":"No decorations this time.");finish()
+   },"award"));
  }else if(special==="opponentchallenge"){
-   a.append(button("Opponent succeeds","opponent","award"),
-            button("Opponent fails","award","noaward"));
+   a.append(button("Opponent succeeds",()=>addPoints(1-state.turn,1),"award"),
+            button("Opponent fails",()=>addPoints(state.turn,1),"noaward"));
  }else if(teacherTurn){
-   a.append(noaward(),award());
+   a.append(button("No decoration",noaward,"noaward"),
+            button("Award 1 decoration",award,"award"));
  }else{
-   a.append(award(),noaward());
+   a.append(button("Award 1 decoration",award,"award"),
+            button("No decoration",noaward,"noaward"));
  }
- if(teacherTurn)a.append(actionButton("Cancel — keep door closed",()=>{if(state.active===active)dismissChallenge()},"cancel"));
+ if(teacherTurn)a.append(button("Cancel — keep door closed",hideModal,"cancel"));
  d.append(a);showModal()
 }
 
@@ -497,33 +578,26 @@ function startNew(){
  }
  const ended=state?.ended;
  clearReveal();
- state=initialGame(level.value);
+ state={
+  level:level.value,turn:0,scores:[0,0],ornaments:[],nextOrnamentId:0,
+  opened:[],used:[],
+  numbers:shuffle(Array.from({length:DOOR_COUNT},(_,i)=>i+1)),ended:false,active:null
+ };
  $("message").textContent="Classroom mode: two players share one screen. Choose a door to begin.";
  hideModal();
  if(ended)$("new").focus();
 }
-function finale(automatic=false){
- if(state.active!==null)return;
- if(state.ended){showModal();$("seeTree").focus();return;}
- if(!automatic&&!confirm("End this lesson and reveal the results?"))return;
- if(onlineGame){void onlineGame.play("end");return;}
- state.ended=true;
- renderFinale();
-}
-function renderFinale(){render();const d=$("dialog");d.replaceChildren();const box=document.createElement("div");box.id="finish";const h=document.createElement("h2");h.className="finalTitle";h.textContent="✧ Christmas Grand Finale ✧";
+function finale(automatic=false){if(state.active!==null)return;if(state.ended){showModal();$("seeTree").focus();return;}if(!automatic&&!confirm("End this lesson and reveal the results?"))return;state.ended=true;render();const d=$("dialog");d.replaceChildren();const box=document.createElement("div");box.id="finish";const h=document.createElement("h2");h.className="finalTitle";h.textContent="✧ Christmas Grand Finale ✧";
 const p=document.createElement("p");p.textContent=state.opened.length+" of "+DOOR_COUNT+" doors opened";const s=document.createElement("h2");s.textContent=scoreSummary();
 const w=document.createElement("h2");w.textContent=state.scores[0]===state.scores[1]?"A festive draw!":state.scores[0]>state.scores[1]?"Teacher wins!":"Student wins!";
 const c=document.createElement("p");c.textContent="Our tree holds every decoration earned this session. Merry Christmas!";
 const a=document.createElement("div");a.className="actions";a.style.justifyContent="center";const seeTree=actionButton("See our decorated tree",showTreeReveal);seeTree.id="seeTree";
-a.append(seeTree);if(!onlineGame)a.append(actionButton("New game",startNew,"alt"));box.append(h,p,s,w,c);if(onlineGame&&state.lastGamble?.number===DOOR_COUNT){const result=document.createElement("p");result.textContent=state.lastGamble.points?"Won 3 decorations in the final gamble!":"No decorations from the final gamble.";box.append(result)}box.append(a);d.append(box);showModal();seeTree.focus()}
+a.append(seeTree,actionButton("New game",startNew,"alt"));box.append(h,p,s,w,c,a);d.append(box);showModal();seeTree.focus()}
 $("replayReveal").onclick=drawOrnaments;
 $("backToResults").onclick=backToResults;
 $("newFromReveal").onclick=startNew;
 $("treeReveal").oncancel=event=>{event.preventDefault();backToResults()};
-$("new").onclick=startNew;$("end").onclick=()=>finale();$("level").onchange=()=>startNew();$("theme").onchange=()=>{render();if($("treeReveal").open)drawOrnaments()};window.addEventListener("resize",fitScene);window.addEventListener("orientationchange",()=>requestAnimationFrame(fitScene));$("classroom").onclick=()=>{
- if(onlineGame){location.href=location.pathname;return;}
- alert("Classroom mode is active. Both players use one screen.");
-};$("help").onclick=()=>alert("Take turns choosing a door. Speak, solve, or negotiate the revealed challenge. Players decide whether to award decorations. White is the teacher, dark red is the student. The teacher can click End Session between challenges.");
-window.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("modal").hidden&&state.active){dismissChallenge()}});
+$("new").onclick=startNew;$("end").onclick=()=>finale();$("level").onchange=()=>startNew();$("theme").onchange=()=>{render();if($("treeReveal").open)drawOrnaments()};window.addEventListener("resize",fitScene);window.addEventListener("orientationchange",()=>requestAnimationFrame(fitScene));$("classroom").onclick=()=>alert("Classroom mode is active. Both players use one screen. Use Online Multiplayer to play on separate devices.");$("help").onclick=()=>alert("Take turns choosing a door. Speak, solve, or negotiate the revealed challenge. Players decide whether to award decorations. White is the teacher, dark red is the student. Click End Session at any time. This is a classroom prototype using the approved sample questions only.");
+window.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("modal").hidden&&!state.ended){hideModal()}});
 startNew();
-</script><script type="module" src="online.js"></script></body></html>
+</script></body></html>

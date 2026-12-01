@@ -62,7 +62,6 @@ function play(actor, roomId, revision, action, number) {
 
 const denied = { code: "functions/permission-denied" };
 const illegal = { code: "functions/failed-precondition" };
-const privateMarker = bank[0][4];
 
 test("two browsers share cards, decorations, reloads, reconnects and the Finale", { timeout: 90000 }, async t => {
   const [teacherBrowser, studentBrowser] = await Promise.all([chromium.launch(), chromium.launch()]);
@@ -83,6 +82,17 @@ test("two browsers share cards, decorations, reloads, reconnects and the Finale"
   const score = async page => [Number(await page.locator("#ts").textContent()), Number(await page.locator("#ss").textContent())];
 
   await teacher.goto(origin);
+  await teacher.context().setOffline(true);
+  const classroomDoor = door(teacher, 1);
+  await classroomDoor.click();
+  const classroomTitle = await teacher.locator("#dialog h2").textContent();
+  assert.equal(await teacher.locator(".teacherNotes > div").textContent(),
+    bank.find(card => card[2] === classroomTitle)[4]);
+  await teacher.locator("#dialog button.award:enabled").click();
+  assert.equal(await teacher.locator("#doors").textContent(), "1");
+  await teacher.context().setOffline(false);
+  await teacher.getByRole("link", { name: "Online Multiplayer" }).click();
+  await teacher.waitForURL(origin + "/online/");
   await teacher.selectOption("#level", "B1");
   await teacher.selectOption("#theme", "food");
   await teacher.click("#online");
@@ -169,10 +179,34 @@ test("two browsers share cards, decorations, reloads, reconnects and the Finale"
   teacher.once("dialog", dialog => dialog.accept());
   await teacher.click("#end");
   await Promise.all([teacher.locator(".finalTitle").waitFor(), student.locator(".finalTitle").waitFor()]);
-  await Promise.all([teacher.click("#seeTree"), student.click("#seeTree")]);
+  assert.equal(await teacher.locator("#treeReveal").isVisible(), false);
+  assert.equal(await student.locator("#treeReveal").isVisible(), false);
+  // One student click opens the reveal on both devices.
+  await student.click("#seeTree");
+  await Promise.all([teacher.locator("#treeReveal").waitFor(), student.locator("#treeReveal").waitFor()]);
+  const pieces = page => page.locator("#ornaments .ornament").evaluateAll(nodes => nodes.map(node =>
+    [node.dataset.ornamentId, node.className, node.firstElementChild.outerHTML]));
+  const teacherPieces = await pieces(teacher);
+  assert.ok(teacherPieces.length > 0);
+  assert.deepEqual(await pieces(student), teacherPieces);
   assert.equal(await student.locator("#revealScore").textContent(), await teacher.locator("#revealScore").textContent());
-  assert.deepEqual(await student.locator("#ornaments .ornament").evaluateAll(nodes => nodes.map(node => node.className)),
-    await teacher.locator("#ornaments .ornament").evaluateAll(nodes => nodes.map(node => node.className)));
+  await teacher.locator("#ornaments .ornament").first().evaluate(node => { node.dataset.replayMarker = "teacher"; });
+  await student.click("#replayReveal");
+  assert.equal(await teacher.locator("#ornaments .ornament").first().getAttribute("data-replay-marker"), "teacher");
+  assert.deepEqual(await pieces(student), teacherPieces);
+  await student.context().setOffline(true);
+  await student.getByText("Reconnecting…", { exact: true }).waitFor({ state: "attached" });
+  assert.equal(await student.locator("#treeReveal").isVisible(), true);
+  await student.context().setOffline(false);
+  await student.reload();
+  await student.locator("#treeReveal").waitFor();
+  assert.deepEqual(await pieces(student), teacherPieces);
+  // Back to results is local after the shared first reveal.
+  await teacher.click("#backToResults");
+  assert.equal(await student.locator("#treeReveal").isVisible(), true);
+  await teacher.reload();
+  await teacher.locator("#treeReveal").waitFor();
+  assert.deepEqual(await pieces(teacher), teacherPieces);
   assert.equal((await student.request.get(origin + "/functions/cards.json")).status(), 404);
   assert.equal(studentRequests.some(url => /teacherNote|classroomNotes/.test(url)), false);
   await student.close();
@@ -180,13 +214,7 @@ test("two browsers share cards, decorations, reloads, reconnects and the Finale"
   for (const card of bank) {
     assert.equal(received.includes(card[4]), false, `Private note received for ${card[2]}`);
   }
-  await teacher.goto(origin);
-  await teacher.click("#online");
-  await teacher.click("#unlockClassroom");
-  await teacher.locator("#onlinePanel").waitFor({ state: "hidden" });
-  await door(teacher, 1).click();
-  title = await teacher.locator("#dialog h2").textContent();
-  assert.equal(await teacher.locator(".teacherNotes > div").textContent(), bank.find(card => card[2] === title)[4]);
+
 });
 
 test("invitations, room membership, note access, writes and role claims", { timeout: 45000 }, async t => {
@@ -201,9 +229,6 @@ test("invitations, room membership, note access, writes and role claims", { time
   await assert.rejects(() => student.call("createRoom", { level: "B1", theme: "village", role: "teacher" }), denied);
   await assert.rejects(() => otherGoogle.call("createRoom", { level: "B1", theme: "village" }), denied);
   await assert.rejects(() => student.call("manageInvitation", { roomId, removeStudent: true }), denied);
-  await assert.rejects(() => student.call("classroomNotes", {}), denied);
-  await assert.rejects(() => otherGoogle.call("classroomNotes", {}), denied);
-  assert.equal((await teacher.call("classroomNotes", {})).notes[0], privateMarker);
 
   await assert.rejects(() => gameState(stranger, roomId), { code: "permission-denied" });
   await assert.rejects(() => gameState(student, otherRoom.roomId), { code: "permission-denied" });
@@ -213,6 +238,7 @@ test("invitations, room membership, note access, writes and role claims", { time
   await assert.rejects(() => getDocFromServer(doc(student.firestore, "roomAccess", roomId)), { code: "permission-denied" });
 
   await assert.rejects(() => play(student, roomId, 0, "end"), denied);
+  await assert.rejects(() => play(student, roomId, 0, "reveal"), illegal);
   await assert.rejects(() => play(stranger, roomId, 0, "open", 1), denied);
   await assert.rejects(() => play(student, roomId, 0, "open", 2), illegal);
   await play(student, roomId, 0, "open", 1);
@@ -284,6 +310,14 @@ for (const level of ["B1", "B2", "C1"]) {
     assert.equal(seen.size, 24);
     assert.deepEqual(await gameState(student, roomId), game);
     await assert.rejects(() => play(teacher, roomId, game.revision, "open", 25), illegal);
+    if (level === "B1") {
+      const reveals = await Promise.all([teacher, student].map(actor => play(actor, roomId, game.revision, "reveal")));
+      assert.equal(reveals.filter(result => result.applied).length, 1);
+      const revealed = await gameState(student, roomId);
+      assert.equal(revealed.finaleRevealed, true);
+      assert.deepEqual(revealed.ornaments, game.ornaments);
+      assert.deepEqual(await play(teacher, roomId, revealed.revision, "reveal"), { applied: false });
+    }
   });
 }
 

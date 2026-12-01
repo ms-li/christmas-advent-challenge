@@ -20,36 +20,13 @@ if not FIREFOX:
 if not FIREFOX:
     raise SystemExit("Install Firefox or set FIREFOX to its executable.")
 
-legacy_html = subprocess.check_output(
-    ["git", "show", "7b2aac95e2e5a3ba61ccebd7953011056aba4130:index.html"],
-    cwd=ROOT, text=True,
-)
-APPROVED_CARDS = json.loads(legacy_html.split("const BANK=", 1)[1].split(";\nconst PICTURE_ILLUSTRATIONS=", 1)[0])
 finished = threading.Event()
 results = []
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
-        path = self.path.split("?", 1)[0]
-        if path == "/cards.js":
-            # The legacy Classroom suite checks the exact teacher wording.
-            # Serve its fixture on this temporary loopback-only test server.
-            cards = APPROVED_CARDS
-            script = ("const BANK = " + json.dumps(cards) + ";\n"
-                      "window.classroomTestNotes = BANK.map(card => card[4]);").encode()
-            self.send_response(200)
-            self.send_header("Content-Type", "text/javascript")
-            self.end_headers()
-            self.wfile.write(script)
-            return
-        if path == "/tests/game.js":
-            self.send_response(200)
-            self.send_header("Content-Type", "text/javascript")
-            self.end_headers()
-            self.wfile.write((ROOT / "tests/game.js").read_bytes())
-            return
-        if path == "/tests/":
+        if self.path.split("?", 1)[0] == "/tests/":
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.end_headers()
@@ -72,7 +49,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 with http.server.ThreadingHTTPServer(
-    ("127.0.0.1", 0), functools.partial(Handler, directory=ROOT / "dist")
+    ("127.0.0.1", 0), functools.partial(Handler, directory=ROOT)
 ) as server, tempfile.TemporaryDirectory() as profile:
     if "--reduced-motion" in sys.argv:
         Path(profile, "user.js").write_text('user_pref("ui.prefersReducedMotion", 1);\n')

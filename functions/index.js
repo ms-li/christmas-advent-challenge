@@ -83,7 +83,7 @@ exports.createRoom = onCall(options, async request => {
   const { token, fields } = invitation();
   const batch = db.batch();
   batch.create(room, {
-    ...initialGame(level, random), theme, revision: 0, studentJoined: false, lastGamble: null
+    ...initialGame(level, random), theme, revision: 0, studentJoined: false, lastGamble: null, finaleRevealed: false
   });
   batch.create(access, { teacher, student: null, ...fields });
   await batch.commit();
@@ -157,6 +157,12 @@ exports.play = onCall(options, async request => {
     // A caller can retry an uncertain request with its original revision.
     // Once any action commits at that revision, every retry is a no-op.
     if (revision !== game.revision) return { applied: false };
+    if (action === "reveal") {
+      if (!game.ended) rejectMove();
+      if (game.finaleRevealed) return { applied: false };
+      tx.update(room, { finaleRevealed: true, revision: revision + 1 });
+      return { applied: true };
+    }
     if (game.ended) rejectMove();
 
     if (action === "open") {
@@ -200,9 +206,4 @@ exports.teacherNote = onCall(notesOptions, async request => {
     if (!game.active || request.data.revision !== game.revision) return { note: null };
     return { note: readTeacherNotes()[game.active.cardId] };
   });
-});
-
-exports.classroomNotes = onCall(notesOptions, request => {
-  requireGoogle(request);
-  return { notes: readTeacherNotes() };
 });

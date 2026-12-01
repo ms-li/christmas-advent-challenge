@@ -5,7 +5,7 @@ import {
 import { connectFirestoreEmulator, doc, getFirestore, onSnapshot } from "firebase/firestore";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
 
-/* The board and cards are rendered by the same UI in both modes. */
+
 const url = new URL(location.href);
 const roomId = url.searchParams.get("room");
 const invitationToken = new URLSearchParams(url.hash.slice(1)).get("join");
@@ -63,8 +63,8 @@ $("copyInvite").onclick = async () => {
 $("online").onclick = () => panel.showModal();
 if (!config || emulator && !["localhost", "127.0.0.1"].includes(location.hostname)) {
   $("createRoom").disabled = true;
-  $("unlockClassroom").disabled = true;
-  message.textContent = "Firebase is unavailable on this build. You can play in Classroom mode.";
+  status.textContent = "Online rooms unavailable";
+  message.textContent = "Firebase is unavailable on this build. Classroom is available without signing in.";
   if (roomId) panel.showModal();
 } else {
   const client = firebaseClient();
@@ -79,12 +79,7 @@ if (!config || emulator && !["localhost", "127.0.0.1"].includes(location.hostnam
       sessionStorage.setItem(`advent-invite:${id}`, token);
       location.href = roomLink(id);
     });
-    $("unlockClassroom").onclick = () => withButton($("unlockClassroom"), async () => {
-      await signInTeacher(client.auth);
-      classroomNotes = (await client.call("classroomNotes")).notes;
-      if (state.active && state.turn === 0) showTeacherNote(classroomNotes[BANK.indexOf(state.active.task)]);
-      panel.close();
-    });
+
   }
 }
 
@@ -131,15 +126,10 @@ async function connectRoom(client) {
     }
   };
 
-  $("classroom").classList.remove("selected");
-  $("classroom").textContent = "Classroom";
   $("level").disabled = true;
   $("theme").disabled = true;
-  $("new").hidden = true;
-  $("newFromReveal").hidden = true;
   $("end").hidden = true;
   $("createRoom").hidden = true;
-  $("unlockClassroom").hidden = true;
   status.textContent = "Connecting to room…";
   render();
 
@@ -148,7 +138,8 @@ async function connectRoom(client) {
     // the latest committed move while the server is temporarily unreachable.
     onlineGame.ready = roomSynced && navigator.onLine;
     $("dialog").inert = !onlineGame.ready && Boolean(state.active);
-    $("end").disabled = !onlineGame.ready || Boolean(state.active);
+    $("end").disabled = !onlineGame.ready || Boolean(state.active) || state.ended;
+    if ($("seeTree")) $("seeTree").disabled = !state.finaleRevealed && !onlineGame.ready;
     if (!onlineGame.ready) {
       status.textContent = "Reconnecting…";
     } else {
@@ -286,6 +277,7 @@ async function connectRoom(client) {
           renderChallenge();
         } else if (game.ended) {
           renderFinale();
+          if (game.finaleRevealed) showTreeReveal();
         } else {
           hideModal();
         }
