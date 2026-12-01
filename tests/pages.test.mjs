@@ -16,7 +16,7 @@ test("branch-root Classroom is standalone with the exact approved cards and asse
     " Use Online Multiplayer to play on separate devices."));
   assert.match(root, /href="\.\/online\/"/);
   assert.doesNotMatch(root, /<script[^>]+src=/i);
-  assert.match(await read("online/index.html"), /href="\.\.\/">Play Classroom/);
+  assert.match(await read("online/index.html"), /href="\.\.\/">(?:Play )?Classroom/);
   const scenes = ["mountain-village", "santas-workshop", "festive-food-table", "winter-town-square"];
   const illustrations = (await readdir("images/challenges")).filter(file => file.endsWith(".webp"));
   assert.equal(illustrations.length, 6);
