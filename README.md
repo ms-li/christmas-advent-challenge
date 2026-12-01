@@ -34,7 +34,7 @@ npx playwright install chromium
 npm run test:multiplayer
 ```
 
-The Classroom suite runs Firefox against the repository root with Python 3, with normal and reduced-motion preferences. Set `FIREFOX` to the browser executable if necessary. The Pages suite verifies the unconfigured build, the approved assets, and the separation between Classroom and online notes. The multiplayer suite runs the online entry point in two independent Chromium processes with the Firebase emulators.
+The Classroom suite runs Firefox against the repository root with Python 3, with normal and reduced-motion preferences. Set `FIREFOX` to the browser executable if necessary. The Pages suite verifies the unconfigured build, the approved assets, and the separation between Classroom and online notes. The multiplayer suite runs the online entry point in two independent Chromium processes with the Firebase emulators. Local tests use the `demo-advent` project, with callable URLs under `europe-west3`. The emulators still run on localhost.
 
 ## Approved picture illustrations
 
@@ -54,28 +54,53 @@ The Classroom suite runs Firefox against the repository root with Python 3, with
 1. Keep Settings → Pages → **Deploy from a branch** → **main** → **/(root)**. PR #11 keeps the existing standalone `index.html` at that path. The tracked `online/index.html` is a status page that works before Firebase setup. The current Pages publishing method needs no workflow or settings change.
 2. After an approved merge, open the current Classroom URL. Select a door and verify that the notes appear on the teacher's turn. The Online Multiplayer link should open the status page and lead back to Classroom.
 
-### Introduce Online Multiplayer separately
+### Deploy the Firebase backend after approval
 
-1. Create a Firebase project and register a web app. In Authentication, enable **Google** and **Anonymous**, and add the GitHub Pages hostname to **Authorized domains**. Create a Cloud Firestore database in production mode. Cloud Functions deployment requires Blaze. Set a budget and email alerts before deploying. [Firebase Functions setup](https://firebase.google.com/docs/functions/get-started) · [Firebase budget alerts](https://firebase.google.com/docs/projects/billing/budget-alerts)
-2. In `functions/.env.<project-id>` set `TEACHER_EMAILS` to the authorized Google email addresses, separated by commas. Keep this file and the teacher-note export out of Git. After approval, sign in with the Firebase CLI as the project maintainer, then run:
+The existing Firebase project is `christmas-advent-challenge`. It has a registered web app, Google and Anonymous Authentication, the authorized domain `ms-li.github.io`, and the default Firestore database in Frankfurt (`europe-west3`). The callables also run in Frankfurt. The project is currently on Spark, which supports the local development workflow. Deploying Cloud Functions requires a separately approved upgrade to Blaze. Set a budget and email alerts at that point. Alerts report spend and do not cap charges. [Functions setup](https://firebase.google.com/docs/functions/get-started) · [Functions locations](https://firebase.google.com/docs/functions/locations) · [Budget alerts](https://firebase.google.com/docs/projects/billing/budget-alerts)
 
-   ```sh
-   node scripts/teacher-notes.mjs ./advent.teacher-notes
-   npx firebase functions:secrets:set ADVENT_TEACHER_NOTES --data-file ./advent.teacher-notes --project YOUR_PROJECT_ID
-   npx firebase deploy --only firestore:rules,functions --project YOUR_PROJECT_ID
-   ```
-
-3. On a new release branch from `main`, set `FIREBASE_WEB_CONFIG` to the Firebase web app's **public** config JSON. Build and verify the site. Stage only the four generated online files for a separate, reviewed release PR:
+1. Sign in with an authorized maintainer account and confirm the target database reports `europe-west3`. Confirm Google and Anonymous sign-in and the authorized domain in the Firebase Console.
 
    ```sh
    npm ci
-   npm run test:pages
-   cp dist/online/index.html dist/online/cards.js dist/online/game-rules.js dist/online/online.js online/
-   git add online/index.html online/cards.js online/game-rules.js online/online.js
+   npm ci --prefix functions
+   npx firebase login
+   npx firebase firestore:databases:get '(default)' --project christmas-advent-challenge
    ```
 
-   Review those four files before committing. Keep `dist/`, Firebase environment files, private notes and service-account keys out of Git. The same branch-root Pages source will publish the released files at `/online/`.
-4. After the online release is approved and published, smoke-test Google teacher sign-in, an anonymous student invitation, a reward, and the shared reveal in two browsers. Revert the separate online release commit if needed to restore the status page. Classroom stays at its original path throughout.
+2. After billing is separately authorized and Blaze is active, set `TEACHER_EMAILS` in `functions/.env.christmas-advent-challenge` to the authorized Google email addresses, separated by commas. Create the private notes export locally and upload it only to the project’s Functions secret. The environment file and export are ignored by Git.
+
+   ```sh
+   node scripts/teacher-notes.mjs ./advent.teacher-notes
+   npx firebase functions:secrets:set ADVENT_TEACHER_NOTES --data-file ./advent.teacher-notes --project christmas-advent-challenge
+   ```
+
+3. Deploy only the reviewed Firestore rules and callable Functions. Check the function list for `europe-west3`, then smoke-test teacher sign-in, an anonymous invitation, a reward, and the shared reveal using a locally served, production-configured build in two browsers before publishing the multiplayer page.
+
+   ```sh
+   npx firebase deploy --only firestore:rules,functions --project christmas-advent-challenge
+   npx firebase functions:list --project christmas-advent-challenge
+   ```
+
+### Verify and publish the online build separately
+
+Use the registered web app’s **Config** JSON from Firebase Console → Project settings → General → Your apps → SDK setup and configuration. Save it as `/tmp/christmas-advent-web.json` before running the following commands. The first two commands can verify the build before any backend deployment or billing change. The last command serves the build locally for the smoke test once the backend is ready.
+
+```sh
+npm ci
+FIREBASE_WEB_CONFIG="$(cat /tmp/christmas-advent-web.json)" npm run test:pages
+python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
+```
+
+For the production sign-in smoke test, open [the local online build](http://127.0.0.1:8000/online/) and ensure the test origin's hostname is in the Firebase Auth authorized domains first. Use an already authorized host or authorize the temporary local host for the test and remove it afterward.
+
+For the approved release, rebuild with the same public config on a new branch from `main`. Stage only the four generated files in a separate release PR. Keep `dist/`, Firebase environment files, private notes and service-account keys out of Git.
+
+```sh
+cp dist/online/index.html dist/online/cards.js dist/online/game-rules.js dist/online/online.js online/
+git add online/index.html online/cards.js online/game-rules.js online/online.js
+```
+
+The same branch-root Pages source will publish the released files at `/online/`. Reverting that release restores the online status page. Classroom stays at its original path throughout.
 
 ## Privacy and Phase 1 limits
 

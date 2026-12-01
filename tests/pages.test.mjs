@@ -46,3 +46,18 @@ test("the release directory uses relative assets and contains no teacher notes",
     for (const content of assets) assert.ok(!content.includes(note), title);
   }
 });
+
+if (process.env.FIREBASE_WEB_CONFIG) {
+  test("the configured online build uses the Firebase web app and Frankfurt", async () => {
+    const config = JSON.parse(process.env.FIREBASE_WEB_CONFIG);
+    const online = await read("dist/online/online.js");
+    const classroom = await read("dist/index.html");
+    for (const field of ["apiKey", "appId", "authDomain", "projectId"]) {
+      // Use a generic message so a build failure does not print config values.
+      assert.ok(config[field] && online.includes(JSON.stringify(config[field])), `Online config is missing ${field}`);
+      assert.ok(!classroom.includes(JSON.stringify(config[field])), `Unexpected Classroom config field ${field}`);
+    }
+    assert.ok(online.includes('"europe-west3"'), "Missing Frankfurt callable region");
+    assert.ok(!online.includes("demo-advent.firebaseapp.com"), "Unexpected emulator configuration");
+  });
+}
