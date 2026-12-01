@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas Advent Challenge</title>
+<style>
+:root{--ink:#fcebd0;font-family:Georgia,"Times New Roman",serif;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;min-height:0}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:#0b211c;color:var(--ink)}
+button,select{font:inherit}
+button{cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid #ffe5a3;outline-offset:2px}
+header{flex:0 0 auto;background:linear-gradient(100deg,#092b24,#142d24 65%,#46121b);border-bottom:2px solid #ba9154;padding:10px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+h1{font-weight:normal;color:#f6dab0;font-size:clamp(21px,2.6vw,36px);margin:0;letter-spacing:.01em}
+.controls{display:flex;align-items:center;flex-wrap:wrap;gap:9px;font-size:15px}
+label{display:flex;gap:5px;align-items:center}
+select,.control{color:#ffe7bb;background:#3a1b1d;border:1px solid #bb996a;border-radius:9px;padding:9px 11px}
+.control.selected{background:#28533d}
+.control.danger{background:#811d28}
+.control:disabled{opacity:.4}
+.line{flex:0 0 auto;display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;background:#241f19;padding:8px 18px;font:13px system-ui,sans-serif}
+.line strong{color:#ffdd9b}
+.line .scores{display:flex;gap:18px}
+
+#sceneWrap{flex:1 1 auto;min-height:0;min-width:0;display:flex;align-items:center;justify-content:center;width:100%;margin:0 auto;overflow:hidden;background:#0b211c;position:relative}
+#scene{flex:0 0 auto;width:100%;max-width:100%;margin:0;aspect-ratio:1648/928;position:relative;background:#122821 url("../mountain-village-clean.png") center/100% 100% no-repeat;isolation:isolate;overflow:hidden}
+#scene[data-theme="workshop"]{aspect-ratio:4/3;background-image:url("../santas-workshop-clean.png")}
+#scene[data-theme="food"]{aspect-ratio:4/3;background-image:url("../festive-food-table-clean.png")}
+#scene[data-theme="winter"]{aspect-ratio:4/3;background-image:url("../winter-town-square-clean.png")}
+.hotspot{position:absolute;transform:translate(-50%,-50%);border:0;background:transparent;border-radius:0;color:#fff9ed;font-size:clamp(10px,2.1vw,25px);font-weight:bold;text-shadow:0 2px 4px #090909,0 0 8px #000b;display:grid;place-items:center;padding:0;z-index:2;transition:background .15s,box-shadow .15s,transform .15s}
+.hotspot:hover:not(:disabled){color:#fff6c6;transform:translate(-50%,-50%) scale(1.06)}
+.hotspot.opened{color:#c1a16f;opacity:.75}
+#scene[data-theme="village"] .hotspot:not(.opened){color:#a4132c;text-shadow:0 1px 2px #fff,0 0 3px #fff,0 0 7px #fff,1px 1px 0 #fff,-1px -1px 0 #fff}
+#scene[data-theme="village"] .hotspot.opened{color:#bda77e}
+#scene[data-theme="winter"] .hotspot{background:rgba(118,142,209,.26);border-radius:8px;color:#fff}
+#scene[data-theme="winter"] .hotspot.opened{background:rgba(118,142,209,.13);color:#e7d19c}
+#winterPanels{display:none;position:absolute;inset:0;pointer-events:none;z-index:1}
+#scene[data-theme="winter"] #winterPanels{display:block}
+#winterPanels .winterPanel{position:absolute;top:30%;height:53%;border-radius:14px;background:rgba(118,142,209,.43)}
+#winterPanels .winterPanel.left{left:4.5%;width:22.5%}
+#winterPanels .winterPanel.right{left:76.5%;width:20.5%}
+
+#bottom{position:relative;flex:0 0 auto;width:100%;min-height:47px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 17px;background:#182c24;font:13px system-ui,sans-serif}
+#bottom #footerNext{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;max-width:48%;z-index:1;pointer-events:none;color:#fff4d4;font:800 clamp(14px,1.3vw,20px) system-ui,sans-serif;white-space:nowrap}
+#bottom #message{margin:0;color:#dfceb1;font-size:12px;flex:0 1 25%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bottom #help{margin-left:auto;position:relative;z-index:2;border:1px solid #caa567;background:#4d1f27;color:#fff1d3;padding:7px 12px;border-radius:8px}
+#rotateNotice{display:none}
+
+#modal{position:fixed;inset:0;background:rgba(7,16,22,.40);display:grid;place-items:center;padding:clamp(7px,2vw,15px);z-index:20}
+#modal[hidden]{display:none}
+#modal .dialog{position:relative;width:min(760px,100%);max-height:calc(100dvh - 16px);overflow:auto;overscroll-behavior:contain;background:rgba(244,250,255,.83);color:#292b35;border-radius:18px;box-shadow:0 16px 56px rgba(0,0,0,.36);padding:clamp(15px,2.4vw,30px);backdrop-filter:blur(2.5px) saturate(.8);-webkit-backdrop-filter:blur(2.5px) saturate(.8)}
+#modal .dialog h2{color:#682034;font-size:clamp(24px,3vw,36px);margin:6px 0 14px;line-height:1.12;overflow-wrap:break-word;padding-right:24px}
+#modal .dialog .type{text-transform:uppercase;color:#816474;font:700 12px system-ui,sans-serif;letter-spacing:.08em}
+#modal .dialog .question{color:#252632;font-size:clamp(19px,2.2vw,26px);line-height:1.48;white-space:pre-line}
+#modal .dialog .pictureCard img{display:block;width:auto;height:auto;max-width:100%;max-height:46dvh;margin:0 auto;border-radius:8px}
+#modal .dialog .teacherNotes{background:rgba(250,252,255,.88);color:#252632;font:14px/1.5 system-ui,sans-serif;border-radius:9px;padding:12px 15px;margin:15px 0 3px}
+.teacherNotes strong{display:block;color:#692233;margin-bottom:5px}
+.teacherNotes > div{white-space:pre-line}
+.dialog .reminder{font:13px system-ui,sans-serif;color:#654a3c}
+#modal .dialog .actions{display:grid;grid-template-columns:repeat(var(--action-count,2),minmax(0,1fr));align-items:stretch;justify-content:center;gap:9px;margin-top:20px}
+#modal .dialog .actions button{width:100%;min-width:0;min-height:48px;border:0;border-radius:9px;background:#691d2c;color:white;font:700 clamp(11px,1.4vw,15px)/1.25 system-ui,sans-serif;padding:8px 9px}
+#modal .dialog .actions .alt{background:#49644f}
+#modal .dialog .actions .award{background:#771e32}
+#modal .dialog .actions .noaward{background:#f1cdd5;color:#702137}
+#modal .dialog .actions .cancel{background:#99836c}
+#modal .dialog .actions button:disabled{opacity:.5;cursor:default}
+#modal .dialog .modalClose{position:sticky;float:right;top:0;right:0;z-index:2;width:38px;height:38px;min-height:38px;margin:-8px -8px 0 3px;display:grid;place-items:center;border:0;border-radius:8px;background:rgba(255,255,255,.85);color:#682034;padding:12px 15px;font:600 14px system-ui,sans-serif}
+#finish{text-align:center}
+#modal #finish .finalTitle{color:#682034}
+
+@media(max-width:850px){header{padding:10px}.controls{gap:6px}select,.control{padding:8px}.line{padding:7px 10px}.hotspot{font-size:clamp(10px,2.3vw,20px)}#bottom{align-items:flex-start}}
+@media(max-width:480px){h1{font-size:22px}.controls{font-size:13px}.hotspot{font-size:clamp(9px,2.5vw,15px)}.line{font-size:11px}.line .scores{gap:7px}}
+@media (max-width:900px) and (orientation:portrait){
+  body{overflow:hidden}
+  header{padding:10px 14px;justify-content:center}
+  header h1{font-size:clamp(18px,5vw,25px);text-align:center}
+  header .controls,.line,#bottom,#sceneWrap{display:none!important}
+  #rotateNotice{
+    display:flex!important;flex:1;min-height:0;
+    flex-direction:column;align-items:center;justify-content:center;
+    gap:13px;text-align:center;padding:24px;
+    background:radial-gradient(ellipse at 50% 30%,#31574a,#0b211c 70%);
+    font:16px/1.4 system-ui,sans-serif;color:#f9edcf;
+  }
+  #rotateNotice .rotateIcon{font-size:64px;line-height:1;color:#e4c98d}
+  #rotateNotice strong{font-size:clamp(20px,6vw,30px)}
+  #rotateNotice span{max-width:260px;opacity:.86}
+}
+/* Phone landscape gets a one-line compact topbar and full remaining scene height */
+@media (orientation:landscape) and (max-height:600px){
+  header{
+    padding:3px max(7px,env(safe-area-inset-right)) 3px max(7px,env(safe-area-inset-left));
+    flex-wrap:nowrap;gap:7px;min-height:38px;
+  }
+  header h1{flex:0 0 auto;font-size:0;letter-spacing:0;white-space:nowrap}
+  header h1::after{content:"Advent";font-size:16px}
+  .controls{flex:1;min-width:0;flex-wrap:nowrap;justify-content:flex-end;gap:4px;font-size:11px}
+  .controls label{min-width:0;gap:0}
+  .controls .controlLabel{display:none}
+  .controls select,.controls .control{
+    min-height:32px;border-radius:6px;font-size:11px;
+    padding:5px 5px;white-space:nowrap;
+  }
+  #level{width:49px;max-width:49px}
+  #theme{width:min(22vw,148px);max-width:148px;text-overflow:ellipsis}
+  .line{padding:3px 9px;min-height:25px;font-size:11px;gap:5px}
+  .line .scores{gap:8px;white-space:nowrap}
+  #bottom{display:none!important}
+  #rotateNotice{display:none!important}
+  #sceneWrap{max-height:none}
+  .hotspot{font-size:clamp(10px,1.6vw,18px)!important}
+  #modal .dialog{max-height:calc(100dvh - 10px);width:min(730px,96vw);padding:12px 17px}
+  #modal .dialog h2{font-size:clamp(20px,3.5vw,28px);margin:3px 0 8px}
+  #modal .dialog .type{font-size:10px}
+  #modal .dialog .question{font-size:clamp(15px,2.15vw,18px);line-height:1.38;margin:9px 0}
+  #modal .dialog .pictureCard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:14px}
+  #modal .dialog .pictureCard img{max-height:56dvh}
+  #modal .dialog .pictureCard .question{margin:0}
+  #modal .dialog .teacherNotes{padding:8px 11px;margin:10px 0 3px;font-size:12px}
+  #modal .dialog .actions{margin-top:10px;gap:6px}
+  #modal .dialog .actions button{font-size:clamp(10px,1.6vw,12px);min-height:38px;padding:5px 6px}
+  #modal .dialog .modalClose{width:31px;height:31px;min-height:31px;font-size:21px;margin:-5px -9px 0 3px}
+}
+/* Narrow landscape phones sometimes require more space than a title */
+@media (orientation:landscape) and (max-width:720px) and (max-height:600px){
+  header h1::after{content:"❄";font-size:18px}
+  .controls{gap:3px}
+  #theme{width:min(26vw,125px)}
+  .controls select,.controls .control{padding:4px;font-size:10px}
+  .line .scores{gap:5px;font-size:10px}
+}
+/* Desktop: fit full game into viewport, text and controls don't dominate */
+@media (min-width:901px) and (min-height:601px){
+  header{padding:9px 16px}
+  #bottom{padding:6px 15px}
+}
+
+/* The finale uses a tree close-up cropped from the selected board artwork. */
+#treeReveal{--reveal-padding:clamp(10px,2.4vw,28px);width:min(980px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 16px);padding:0;border:1px solid #bd975d;border-radius:20px;background:#102921;color:var(--ink);box-shadow:0 20px 70px #000b}
+#treeReveal::backdrop{background:#071711ef}
+.revealLayout{display:grid;grid-template-columns:1fr auto;align-items:center;gap:clamp(12px,4vw,48px);padding:var(--reveal-padding)}
+.revealCopy{text-align:center}
+.revealCopy h2{color:#ffe1a5;font-size:clamp(20px,4vw,48px);font-weight:normal;margin:0}
+#revealScore{font:600 clamp(13px,1.8vw,20px) system-ui,sans-serif}
+.revealActions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.revealActions button{min-height:36px}
+#treeFrame{position:relative;overflow:hidden;isolation:isolate;border-radius:12px;box-shadow:0 0 0 1px #bd975d;width:min(47vw,calc((100dvh - 20px - 2 * var(--reveal-padding)) * var(--crop-ratio)))}
+#treeArt{position:absolute;max-width:none}
+#ornaments{position:absolute;pointer-events:none;container-type:inline-size}
+@media (orientation:portrait){.revealLayout{grid-template-columns:1fr;justify-items:center}#treeFrame{width:min(78vw,calc(60dvh * var(--crop-ratio)))}}
+@media (orientation:landscape) and (max-height:400px){.revealActions button{font-size:12px;padding:5px 8px}}
+.ornament{display:block;position:absolute;transform:translate(-50%,-50%);width:min(clamp(21px,2.75vw,42px),var(--fit));height:auto;aspect-ratio:1;filter:drop-shadow(0 1px 3px #07150fee) drop-shadow(0 0 2px #ffe0a088)}
+.ornament svg{width:100%;height:100%;display:block;overflow:visible}
+.ornament.teacher{color:#fffdf7}
+.ornament.student{color:#a51637}
+.ornament.new{animation:ornamentArrive .55s cubic-bezier(.2,1.1,.4,1) var(--delay) both}
+@keyframes ornamentArrive{0%{opacity:0;transform:translate(-50%,-90%) scale(.15) rotate(-22deg)}65%{opacity:1;transform:translate(-50%,-48%) scale(1.16) rotate(7deg)}100%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0)}}
+@media(prefers-reduced-motion:reduce){.ornament.new{animation:none}}
+@media(orientation:landscape) and (max-height:600px){.ornament{width:min(clamp(16px,2.25vw,29px),var(--fit))}}
+@media(max-width:700px){#bottom #message{display:none}#bottom #footerNext{max-width:70%}}
+#classroom{text-decoration:none}
+#onlineStatus:not(:empty){font:600 12px system-ui,sans-serif;color:#ffe1a5}
+#onlinePanel{color:var(--ink);background:#102921;border:1px solid #bd975d;border-radius:12px;width:min(90vw,440px)}
+#onlinePanel::backdrop{background:#071711db}
+#onlinePanel input{width:100%;margin:8px 0}
+#onlinePanel .control{margin:4px 4px 4px 0}
+</style></head>
+<body><header><h1>❄ Christmas Advent Challenge</h1><div class="controls">
+<label><span class="controlLabel">Level</span><select id="level"><option>B1</option><option selected>B2</option><option>C1</option></select></label>
+<label><span class="controlLabel">Scene</span><select id="theme"><option value="village">Snowy Mountain Village</option><option value="workshop">Santa's Workshop</option><option value="food">Festive Food Table</option><option value="winter">Winter Town Square</option></select></label>
+<a class="control" id="classroom" href="../">Classroom</a><button class="control selected" id="online">Online Multiplayer</button><span id="onlineStatus" role="status"></span><button class="control danger" id="end" hidden>End Session</button>
+</div></header>
+<div class="line"><span><strong id="turn">Teacher's turn</strong> · Find door <strong id="nextDoor">1</strong></span><div class="scores"><span>⚪ Teacher: <strong id="ts">0</strong></span><span>🔴 Student: <strong id="ss">0</strong></span><span><strong id="doors">0</strong>/24 opened</span></div></div>
+<main id="sceneWrap"><section id="scene" data-theme="village" aria-label="Christmas advent board and shared scoring tree"><div id="winterPanels" aria-hidden="true"><div class="winterPanel left"></div><div class="winterPanel right"></div></div><div id="hotspots"></div></section></main>
+<div id="rotateNotice"><div class="rotateIcon" aria-hidden="true">↻</div><strong>Turn your phone sideways</strong><span>The Advent village is designed for landscape play.</span></div>
+<div id="bottom"><strong id="footerNext" aria-live="polite">Find door 1 next</strong><p id="message">Choose a level and scene, then open Online Multiplayer to create a room.</p><button id="help">How to play</button></div>
+<dialog id="treeReveal" aria-labelledby="revealTitle" aria-describedby="revealScore">
+  <div class="revealLayout">
+    <div class="revealCopy">
+      <h2 id="revealTitle">Our Christmas tree</h2>
+      <p id="revealScore"></p>
+      <div class="revealActions">
+        <button class="control" id="replayReveal">Replay reveal</button>
+        <button class="control" id="backToResults">Back to results</button>
+      </div>
+    </div>
+    <div id="treeFrame" role="img" aria-label="Christmas tree decorated with white Teacher and red Student ornaments">
+      <img id="treeArt" alt=""><div id="ornaments" aria-hidden="true"></div>
+    </div>
+  </div>
+</dialog>
+<dialog id="onlinePanel" aria-labelledby="onlineTitle">
+ <h2 id="onlineTitle">Online room</h2>
+ <p id="onlineMessage" role="status"></p>
+ <input id="invitation" aria-label="Student invitation link" readonly hidden>
+ <button class="control" id="copyInvite" hidden>Copy invitation</button>
+ <button class="control" id="makeInvite" hidden>Create a new invitation</button>
+ <button class="control" id="removeStudent" hidden>Remove student and create invitation</button>
+ <button class="control" id="createRoom">Sign in and create room</button>
+ <form method="dialog"><button class="control">Close</button></form>
+</dialog>
+<div id="modal" hidden><section class="dialog" id="dialog" role="dialog" aria-modal="true" aria-label="Christmas challenge"></section></div>
+<script src="cards.js"></script>
+<script src="game-rules.js"></script>
+<script>
+const PICTURE_ILLUSTRATIONS={
+ "B1":{
+  "The Christmas Disaster":["../images/challenges/b1-the-christmas-disaster.webp","People gathered in a decorated room at a Christmas party."],
+  "The Wrong Delivery":["../images/challenges/b1-the-wrong-delivery.webp","A delivery worker holding a bundled load at an apartment entrance, with a truck outside."]
+ },
+ "B2":{
+  "Something Is Suspicious":["../images/challenges/b2-something-is-suspicious.webp","An office with Christmas decorations and party food."],
+  "The Festive Video Call":["../images/challenges/b2-the-festive-video-call.webp","A holiday video call with a standing participant and coworkers on screen."]
+ },
+ "C1":{
+  "The Unspoken Office Conflict":["../images/challenges/c1-the-unspoken-office-conflict.webp","Coworkers seated around a candlelit table at a holiday dinner."],
+  "The Problem Nobody Is Mentioning":["../images/challenges/c1-the-problem-nobody-is-mentioning.webp","Coworkers posing together in a decorated office."]
+ }
+};
+const CATS={conf:"Christmas Confessions",brain:"Festive Brain Teasers",picture:"What's Happening?",dilemma:"Christmas Dilemmas",word:"Word Detective",luck:"Lucky Doors"};
+// Coordinates are percentages of the 1648 × 928 approved scene. One and only one point per Advent door.
+const POS={
+village:[
+[20.5,14,6,12],[28.4,15,6,12],[27.5,32,6,12],[6.5,47,7,13],[6.8,66.2,7,13],[27.8,49,7,13],[27.9,66.5,7,13],
+[41.5,31.6,4.4,9],[37.8,42.7,5.2,10],[44.5,42.7,5.2,10],[37.8,57.5,5.2,10],[44.5,57.5,5.2,10],
+[53.5,51.4,3.6,8],[58,51.4,3.6,8],[53.5,60.9,3.6,8],[58,60.9,3.6,8],
+[65.8,50.4,3.5,8],[70.1,50.4,3.5,8],[65.8,60.1,3.5,8],[70.1,60.1,3.5,8],
+[94.6,25.2,5.4,11],[90.8,54.5,4.8,10],[96.2,54.5,4.8,10],[94.7,67.3,5.4,11]],
+workshop:[...Array(4)].flatMap((_,r)=>[...Array(6)].map((_,c)=>[33+c*10.8,30+r*12,8.8,10])),
+food:[[38.43,32.13,7.4,9.5],[50.84,31,7.4,9.5],[64.61,31,7.4,9.5],[79.39,33.37,7.4,9.5],[32.69,41.83,7.4,9.5],[42.82,43.18,7.4,9.5],[54.39,42.84,7.4,9.5],[68.75,44.64,15,18],[83.11,43.86,7.4,9.5],[29.05,52.54,7.4,9.5],[37.42,54.23,7.4,9.5],[47.3,54.79,7.4,9.5],[57.09,55.02,7.4,9.5],[65.29,61.56,7.4,9.5],[84.88,54.68,7.4,9.5],[33.02,65.84,7.4,9.5],[44.09,65.28,7.4,9.5],[55.41,65.28,7.4,9.5],[75.84,69.45,7.4,9.5],[85.9,70.46,7.4,9.5],[33.53,76.78,7.4,9.5],[44.59,76.66,7.4,9.5],[55.41,77.11,7.4,9.5],[66.39,73.62,7.4,9.5]],
+winter:[...Array(4)].flatMap((_,r)=>[...Array(6)].map((_,c)=>[7.7+c*6.3+(c>2?53:0),37+r*12.8,5.3,9.5]))};
+// Tree and crop rectangles are percentages of each scene image.
+const TREES={
+ village:{image:"../mountain-village-clean.png",ratio:1672/941,crop:[60,9,40,89],tree:[63,16,34,75]},
+ workshop:{image:"../santas-workshop-clean.png",ratio:4/3,crop:[0,12,40,82],tree:[2,18,30,62]},
+ food:{image:"../festive-food-table-clean.png",ratio:1447/1087,crop:[0,12,33,66],tree:[2,19,25,49]},
+ winter:{image:"../winter-town-square-clean.png",ratio:4/3,crop:[26,10,49,82],tree:[33,19,34,61]}
+};
+const $=id=>document.getElementById(id);
+const FOOD_WREATH_INDEX=7;
+let state;
+let onlineGame = null;
+
+function ornamentLayout(ornaments, aspect){
+ // Fill a triangular branch grid from the most widely separated points first.
+ const available=[];
+ for(let row=0;row<8;row++){
+  const count=2+row,y=13+row*11,width=15+row*10;
+  for(let col=0;col<count;col++){
+   available.push([50-width/2+(col+.5)*width/count,y]);
+  }
+ }
+ const distance=(a,b)=>Math.hypot(a[0]-b[0],(a[1]-b[1])/aspect);
+ const slots=[];
+ let spacing=Infinity;
+ while(slots.length<ornaments.length){
+  const distances=available.map(point=>slots.length
+   ?Math.min(...slots.map(slot=>distance(point,slot)))
+   :-distance(point,[50,50]));
+  const index=distances.indexOf(Math.max(...distances));
+  if(slots.length)spacing=Math.min(spacing,distances[index]);
+  slots.push(available.splice(index,1)[0]);
+ }
+
+ // Start by alternating owners in the spread order. Swap colors in-place
+ // until no single swap improves the balance across both axes.
+ const total=ornaments.length;
+ const white=ornaments.filter(piece=>piece.owner===0).length;
+ const owners=slots.map((_,i)=>Math.floor((i+1)*white/total)>Math.floor(i*white/total)?0:1);
+ const halves=[0,1].flatMap(axis=>[false,true].map(high=>
+  slots.map((point,index)=>({point,index}))
+   .filter(({point})=>high?point[axis]>50:point[axis]<50).map(({index})=>index)
+ ));
+ const imbalance=()=>halves.reduce((sum,half)=>{
+  const count=half.filter(index=>owners[index]===0).length;
+  const missingColor=white>=2&&total-white>=2&&half.length>=2
+   &&(count===0||count===half.length);
+  return sum+(count-half.length*white/total)**2+(missingColor?2:0);
+ },0);
+ const swap=(a,b)=>{[owners[a],owners[b]]=[owners[b],owners[a]]};
+ let score=total?imbalance():0;
+ for(let improved=true;improved;){
+  improved=false;
+  for(let a=0;a<total;a++){
+   for(let b=a+1;b<total;b++){
+    if(owners[a]===owners[b])continue;
+    swap(a,b);
+    const next=imbalance();
+    if(next<score-1e-8){score=next;improved=true}
+    else swap(a,b);
+   }
+  }
+ }
+ const byOwner=[0,1].map(owner=>ornaments.filter(piece=>piece.owner===owner));
+ const assignments=new Map(slots.map((point,i)=>[byOwner[owners[i]].shift().id,point]));
+ return {assignments,fit:Math.min(23,spacing*.98)};
+}
+function doorNumber(theme,index){
+ if(theme!=="food")return state.numbers[index];
+ const original=state.numbers.indexOf(DOOR_COUNT);
+ if(index===FOOD_WREATH_INDEX)return DOOR_COUNT;
+ if(index===original)return state.numbers[FOOD_WREATH_INDEX];
+ return state.numbers[index];
+}
+const {DOOR_COUNT, canAccept, initialGame} = AdventRules;
+function ornamentSVG(shape){
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+ svg.setAttribute("viewBox","0 0 40 44");svg.setAttribute("aria-hidden","true");
+ const paths={
+  bauble:'<path d="M17 8V5a3 3 0 0 1 6 0v3" fill="none" stroke="#ddbf84" stroke-width="2"/><rect x="16" y="8" width="8" height="4" rx="1" fill="#ddbf84"/><circle cx="20" cy="25" r="13" fill="currentColor" stroke="#d4ba83" stroke-width="1.2"/><ellipse cx="15" cy="19" rx="4" ry="6" fill="#fff" opacity=".28"/>',
+  star:'<path d="M20 3L25 14L37 16L28 25L30 38L20 32L10 38L12 25L3 16L15 14Z" fill="currentColor" stroke="#d4ba83" stroke-width="1.35" stroke-linejoin="round"/><path d="M20 11L20 27" stroke="#fff" opacity=".24" stroke-width="1.8"/>',
+  bell:'<path d="M18 6a2 2 0 0 1 4 0" stroke="#d4ba83" stroke-width="2" fill="none"/><path d="M12 16a8 8 0 0 1 16 0v9c0 3 2 5 5 8H7c3-3 5-5 5-8Z" fill="currentColor" stroke="#d4ba83" stroke-width="1.4"/><path d="M15 15c-2 5-2 9-2 12" stroke="#fff" stroke-width="2.5" opacity=".24" fill="none"/><circle cx="20" cy="35" r="4" fill="#d5b987"/>'
+ };
+ svg.innerHTML=paths[shape]||paths.bauble;return svg;
+}
+function drawOrnaments(){
+ const {image,ratio,crop:[cx,cy,cw,ch],tree:[x,y,w,h]}=TREES[$("theme").value];
+ const frame=$("treeFrame"),art=$("treeArt"),layer=$("ornaments");
+ const cropRatio=ratio*cw/ch;
+ frame.style.aspectRatio=cropRatio;
+ frame.style.setProperty("--crop-ratio",cropRatio);
+ art.src=image;
+ Object.assign(art.style,{left:-100*cx/cw+"%",top:-100*cy/ch+"%",width:10000/cw+"%",height:10000/ch+"%"});
+ Object.assign(layer.style,{left:100*(x-cx)/cw+"%",top:100*(y-cy)/ch+"%",width:100*w/cw+"%",height:100*h/ch+"%"});
+
+ const {assignments,fit}=ornamentLayout(state.ornaments,ratio*w/h);
+ const ordered=[...state.ornaments].sort((a,b)=>assignments.get(a.id)[1]-assignments.get(b.id)[1]);
+ const step=Math.min(145,2200/Math.max(1,ordered.length-1));
+ layer.replaceChildren();
+ ordered.forEach((ornament,index)=>{
+  const [px,py]=assignments.get(ornament.id);
+  const el=document.createElement("span");
+  el.className="ornament new "+(ornament.owner===0?"teacher":"student");
+  el.dataset.ornamentId=ornament.id;
+  el.style.left=px+"%";
+  el.style.top=py+"%";
+  el.style.setProperty("--fit",fit+"cqw");
+  el.style.setProperty("--delay",index*step+"ms");
+  el.append(ornamentSVG(ornament.shape));
+  layer.append(el);
+ });
+}
+function clearReveal(){
+ $("treeReveal").close();
+ $("ornaments").replaceChildren();
+}
+function showTreeReveal(){
+ $("revealScore").textContent=scoreSummary();
+ $("modal").hidden=true;
+ drawOrnaments();
+ $("treeReveal").showModal();
+ $("replayReveal").focus();
+}
+function backToResults(){
+ clearReveal();
+ showModal();
+ $("seeTree").focus();
+}
+function scoreSummary(){
+ return "Teacher "+state.scores[0]+" · Student "+state.scores[1];
+}
+function fitScene(){
+  const scene=$("scene"),wrap=$("sceneWrap");
+  if(!scene||!wrap)return;
+  const ratio=$("theme").value==="village"?1648/928:4/3;
+  const bounds=wrap.getBoundingClientRect();
+  if(bounds.width<1||bounds.height<1)return;
+  const width=Math.max(1,Math.min(bounds.width,bounds.height*ratio,1648));
+  scene.style.width=width+"px";
+  scene.style.height=(width/ratio)+"px";
+}
+function render(){
+ const theme=$("theme").value;
+ const completed=state.opened.length;
+ const next=Math.min(DOOR_COUNT,completed+1);
+ $("scene").dataset.theme=theme;
+ $("ts").textContent=state.scores[0];
+ $("ss").textContent=state.scores[1];
+ $("doors").textContent=completed;
+ $("turn").textContent=state.ended?"Session finished":(state.turn?"Student":"Teacher")+"'s turn";
+ $("nextDoor").textContent=state.ended?"✓":next;
+ $("footerNext").textContent=state.ended
+  ?(completed===DOOR_COUNT?"All 24 doors opened!":"Session finished")
+  :"Find door "+next+" next";
+
+ const wrap=$("hotspots");
+ wrap.replaceChildren();
+ POS[theme].forEach(([x,y,w,h],index)=>{
+  const number=doorNumber(theme,index);
+  const opened=state.opened.includes(number);
+  const button=document.createElement("button");
+  button.className="hotspot"+(opened?" opened":"");
+  Object.assign(button.style,{left:x+"%",top:y+"%",width:w+"%",height:h+"%"});
+  button.textContent=number;
+  button.setAttribute("aria-label","Door "+number+(opened?", completed":""));
+  button.disabled=opened||state.ended||state.active!==null||!onlineGame?.ready;
+  const board=state;
+  button.onclick=()=>{if(state===board)openDoor(index)};
+  wrap.append(button);
+ });
+ fitScene();
+}
+function showModal(){const m=$("modal");m.hidden=false}
+function hideModal(){state.active=null;$("modal").hidden=true;$("dialog").replaceChildren();render()}
+function actionButton(txt,cb,klass=""){const btn=document.createElement("button");btn.textContent=txt;btn.className=klass;btn.onclick=cb;return btn}
+function resolveChallenge(action){
+ if(onlineGame?.ready)void onlineGame.play(action, state.active.number);
+}
+function dismissChallenge(){resolveChallenge("close")}
+function openDoor(index){
+ if(!onlineGame?.ready||state.ended||state.active!==null)return;
+ const number=doorNumber($("theme").value,index),next=state.opened.length+1;
+ if(number!==next){$("message").textContent="Find door "+next+" to continue!";return}
+ void onlineGame.play("open",number);
+}
+
+function showTeacherNote(note){
+ const notes=$("challengeNotes");
+ if(notes)notes.querySelector("div").textContent=note || "Teacher notes unavailable.";
+}
+
+function renderChallenge(){
+ const active=state.active;
+ const {number,task}=active;
+ const d=$("dialog");d.replaceChildren();
+ const close=document.createElement("button");close.type="button";close.className="modalClose";close.textContent="×";close.setAttribute("aria-label","Close challenge; keep door closed");close.onclick=()=>{if(state.active===active)dismissChallenge()};d.append(close);
+ const c=document.createElement("div");c.className="type";c.textContent=CATS[task[1]]+" · "+state.level+" · Door "+number;
+ const title=document.createElement("h2");title.textContent=task[2];
+ const q=document.createElement("p");q.className="question";q.textContent=task[3];d.append(c,title);
+ const illustration=task[1]==="picture" ? PICTURE_ILLUSTRATIONS[task[0]]?.[task[2]] : undefined;
+ if(illustration){
+   const pictureCard=document.createElement("div");pictureCard.className="pictureCard";
+   const image=document.createElement("img");[image.src,image.alt]=illustration;
+   pictureCard.append(image,q);d.append(pictureCard);
+ }else d.append(q);
+ const teacherTurn=state.turn===0;
+ if(onlineGame.role==="teacher"){
+   const notes=document.createElement("div");
+   notes.id="challengeNotes";notes.className="teacherNotes";
+   const heading=document.createElement("strong");heading.textContent="Teacher notes / answer";
+   const body=document.createElement("div");notes.append(heading,body);d.append(notes);
+   showTeacherNote("Loading teacher notes…");
+ }
+ const a=document.createElement("div");a.className="actions";a.style.setProperty("--action-count",teacherTurn?"3":"2");
+ const button=(text,action,cls)=>actionButton(text,()=>{if(state.active===active)resolveChallenge(action)},cls);
+ const special=task[5];
+ const award=()=>button("Award 1 decoration","award","award");
+ const noaward=()=>button("No decoration","decline","noaward");
+ if(special==="opponentgift"){
+   a.append(button("They like it (+1 to opponent)","opponent","award"),
+            button("They don't like it (no reward)","decline","noaward"));
+ }else if(special==="both"||special==="transfer1"||special==="trade2"){
+   const accepted=button("Accepted","accept","award");
+   accepted.disabled=!canAccept(state,task);
+   if(accepted.disabled){
+     const reminder=document.createElement("p");
+     reminder.className="reminder";
+     reminder.textContent="There aren’t enough decorations to accept this challenge.";
+     d.append(reminder);
+   }
+   a.append(button("Declined / no decoration","decline","noaward"),accepted);
+ }else if(special==="gamble"){
+   a.append(button("Guaranteed +1","award","noaward"),button("Gamble 50/50","gamble","award"));
+ }else if(special==="opponentchallenge"){
+   a.append(button("Opponent succeeds","opponent","award"),
+            button("Opponent fails","award","noaward"));
+ }else if(teacherTurn){
+   a.append(noaward(),award());
+ }else{
+   a.append(award(),noaward());
+ }
+ if(teacherTurn)a.append(actionButton("Cancel — keep door closed",()=>{if(state.active===active)dismissChallenge()},"cancel"));
+ d.append(a);showModal()
+}
+
+function requestEnd(){
+ if(!onlineGame?.ready||state.active||state.ended)return;
+ if(confirm("End this lesson and show the results?"))void onlineGame.play("end");
+}
+function requestTreeReveal(){
+ if(state.finaleRevealed)showTreeReveal();
+ else if(onlineGame?.ready)void onlineGame.play("reveal");
+}
+function renderFinale(){render();const d=$("dialog");d.replaceChildren();const box=document.createElement("div");box.id="finish";const h=document.createElement("h2");h.className="finalTitle";h.textContent="✧ Christmas Grand Finale ✧";
+const p=document.createElement("p");p.textContent=state.opened.length+" of "+DOOR_COUNT+" doors opened";const s=document.createElement("h2");s.textContent=scoreSummary();
+const w=document.createElement("h2");w.textContent=state.scores[0]===state.scores[1]?"A festive draw!":state.scores[0]>state.scores[1]?"Teacher wins!":"Student wins!";
+const c=document.createElement("p");c.textContent="Our tree holds every decoration earned this session. Merry Christmas!";
+const a=document.createElement("div");a.className="actions";a.style.justifyContent="center";const seeTree=actionButton("See our decorated tree",requestTreeReveal);seeTree.id="seeTree";
+a.append(seeTree);box.append(h,p,s,w,c);if(state.lastGamble?.number===DOOR_COUNT){const result=document.createElement("p");result.textContent=state.lastGamble.points?"Won 3 decorations in the final gamble!":"No decorations from the final gamble.";box.append(result)}box.append(a);d.append(box);showModal();seeTree.focus()}
+$("replayReveal").onclick=drawOrnaments;
+$("backToResults").onclick=backToResults;
+$("treeReveal").oncancel=event=>{event.preventDefault();backToResults()};
+$("end").onclick=requestEnd;
+$("theme").onchange=render;
+window.addEventListener("resize",fitScene);
+window.addEventListener("orientationchange",()=>requestAnimationFrame(fitScene));
+$("help").onclick=()=>alert("Take turns choosing a door. Speak, solve, or negotiate the revealed challenge. Players decide whether to award decorations. White is the teacher, dark red is the student. The teacher can click End Session between challenges.");
+window.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("modal").hidden&&state.active){dismissChallenge()}});
+state=initialGame($("level").value);
+render();
+</script><script type="module" src="online.js"></script></body></html>

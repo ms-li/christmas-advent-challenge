@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isMember(roomId) {
+      let membership = get(/databases/$(database)/documents/roomAccess/$(roomId)).data;
+      return request.auth.uid == membership.teacher || request.auth.uid == membership.student;
+    }
+
+    match /rooms/{roomId} {
+      allow get: if request.auth != null && isMember(roomId);
+    }
+  }
+}

@@ -157,11 +157,12 @@ select,.control{color:#ffe7bb;background:#3a1b1d;border:1px solid #bb996a;border
 @media(prefers-reduced-motion:reduce){.ornament.new{animation:none}}
 @media(orientation:landscape) and (max-height:600px){.ornament{width:min(clamp(16px,2.25vw,29px),var(--fit))}}
 @media(max-width:700px){#bottom #message{display:none}#bottom #footerNext{max-width:70%}}
+#onlineMode{text-decoration:none;white-space:nowrap}
 </style></head>
 <body><header><h1>❄ Christmas Advent Challenge</h1><div class="controls">
 <label><span class="controlLabel">Level</span><select id="level"><option>B1</option><option selected>B2</option><option>C1</option></select></label>
 <label><span class="controlLabel">Scene</span><select id="theme"><option value="village">Snowy Mountain Village</option><option value="workshop">Santa's Workshop</option><option value="food">Festive Food Table</option><option value="winter">Winter Town Square</option></select></label>
-<button class="control selected" id="classroom">Classroom ✓</button><button class="control" id="new">New Game</button><button class="control danger" id="end">End Session</button>
+<button class="control selected" id="classroom">Classroom ✓</button><a class="control" id="onlineMode" href="./online/">Online Multiplayer</a><button class="control" id="new">New Game</button><button class="control danger" id="end">End Session</button>
 </div></header>
 <div class="line"><span><strong id="turn">Teacher's turn</strong> · Find door <strong id="nextDoor">1</strong></span><div class="scores"><span>⚪ Teacher: <strong id="ts">0</strong></span><span>🔴 Student: <strong id="ss">0</strong></span><span><strong id="doors">0</strong>/24 opened</span></div></div>
 <main id="sceneWrap"><section id="scene" data-theme="village" aria-label="Christmas advent board and shared scoring tree"><div id="winterPanels" aria-hidden="true"><div class="winterPanel left"></div><div class="winterPanel right"></div></div><div id="hotspots"></div></section></main>
@@ -596,7 +597,7 @@ $("replayReveal").onclick=drawOrnaments;
 $("backToResults").onclick=backToResults;
 $("newFromReveal").onclick=startNew;
 $("treeReveal").oncancel=event=>{event.preventDefault();backToResults()};
-$("new").onclick=startNew;$("end").onclick=()=>finale();$("level").onchange=()=>startNew();$("theme").onchange=()=>{render();if($("treeReveal").open)drawOrnaments()};window.addEventListener("resize",fitScene);window.addEventListener("orientationchange",()=>requestAnimationFrame(fitScene));$("classroom").onclick=()=>alert("Classroom mode is active. Both players use one screen. This Christmas prototype does not yet include remote synchronized rooms.");$("help").onclick=()=>alert("Take turns choosing a door. Speak, solve, or negotiate the revealed challenge. Players decide whether to award decorations. White is the teacher, dark red is the student. Click End Session at any time. This is a classroom prototype using the approved sample questions only.");
+$("new").onclick=startNew;$("end").onclick=()=>finale();$("level").onchange=()=>startNew();$("theme").onchange=()=>{render();if($("treeReveal").open)drawOrnaments()};window.addEventListener("resize",fitScene);window.addEventListener("orientationchange",()=>requestAnimationFrame(fitScene));$("classroom").onclick=()=>alert("Classroom mode is active. Both players use one screen. Use Online Multiplayer to play on separate devices.");$("help").onclick=()=>alert("Take turns choosing a door. Speak, solve, or negotiate the revealed challenge. Players decide whether to award decorations. White is the teacher, dark red is the student. Click End Session at any time. This is a classroom prototype using the approved sample questions only.");
 window.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("modal").hidden&&!state.ended){hideModal()}});
 startNew();
 </script></body></html>

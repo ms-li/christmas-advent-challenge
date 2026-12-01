@@ -1,0 +1,19 @@
+{
+  "name": "christmas-advent-challenge",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "emulators": "node scripts/build.mjs --emulator && firebase emulators:start --project demo-advent --only auth,firestore,functions,hosting",
+    "test:classroom": "python3 tests/run.py && python3 tests/run.py --reduced-motion",
+    "test:multiplayer": "node scripts/build.mjs --emulator && firebase emulators:exec --project demo-advent --only auth,firestore,functions,hosting 'node --test tests/multiplayer.test.mjs'",
+    "test:pages": "npm run build && node --test tests/pages.test.mjs"
+  },
+  "dependencies": {
+    "firebase": "13.4.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.0",
+    "firebase-tools": "15.37.0",
+    "playwright": "1.57.0"
+  }
+}
