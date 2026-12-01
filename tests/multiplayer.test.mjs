@@ -17,6 +17,7 @@ const origin = "http://127.0.0.1:5173";
 const bank = await readApprovedCards();
 const require = createRequire(new URL("../functions/package.json", import.meta.url));
 const { initialGame, resolveReward } = require("./game-rules.js");
+const { region } = require("./region.json");
 const { initializeApp: adminApp, deleteApp: deleteAdminApp } = require("firebase-admin/app");
 const { getFirestore: adminFirestore } = require("firebase-admin/firestore");
 process.env.FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080";
@@ -32,7 +33,7 @@ async function client(t, google) {
   const result = google ? await signInWithCredential(auth, GoogleAuthProvider.credential(JSON.stringify({
     sub: google, email: google, email_verified: true
   }))) : await signInAnonymously(auth);
-  const functions = getFunctions(app);
+  const functions = getFunctions(app, region);
   connectFunctionsEmulator(functions, "127.0.0.1", 5001);
   const firestore = getFirestore(app);
   connectFirestoreEmulator(firestore, "127.0.0.1", 8080);
@@ -104,6 +105,8 @@ test("two browsers share cards, decorations, reloads, reconnects and the Finale"
   await teacher.selectOption("#level", "B1");
   await teacher.selectOption("#theme", "food");
   await teacher.click("#online");
+  const createRequest = teacher.waitForRequest(request => request.method() === "POST" &&
+    new URL(request.url()).pathname === "/demo-advent/europe-west3/createRoom");
   const popupPromise = teacher.waitForEvent("popup");
   await teacher.click("#createRoom");
   const popup = await popupPromise;
@@ -117,6 +120,7 @@ test("two browsers share cards, decorations, reloads, reconnects and the Finale"
     throw new Error("Teacher sign-in did not open a room. " + await teacher.locator("#onlineMessage").textContent(),
       { cause: error });
   }
+  await createRequest;
   await teacher.locator("#invitation").waitFor();
   const link = await teacher.inputValue("#invitation");
   await closePanel(teacher);
@@ -217,6 +221,7 @@ test("two browsers share cards, decorations, reloads, reconnects and the Finale"
   await teacher.locator("#treeReveal").waitFor();
   assert.deepEqual(await pieces(teacher), teacherPieces);
   assert.equal((await student.request.get(origin + "/functions/cards.json")).status(), 404);
+  assert.ok(studentRequests.some(url => new URL(url).pathname === "/demo-advent/europe-west3/joinRoom"));
   assert.equal(studentRequests.some(url => /teacherNote|classroomNotes/.test(url)), false);
   await student.close();
   const received = (await Promise.all(studentResponses)).join("\n");

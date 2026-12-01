@@ -1,4 +1,5 @@
 import { initializeApp } from "firebase/app";
+import { region } from "./functions/region.json";
 import {
   connectAuthEmulator, getAuth, GoogleAuthProvider, signInAnonymously, signInWithPopup
 } from "firebase/auth";
@@ -27,7 +28,7 @@ function firebaseClient() {
   const app = initializeApp(config, invitationToken || localStorage.getItem(`advent-student:${roomId}`)
     ? "advent-student" : "advent-teacher");
   const auth = getAuth(app);
-  const functions = getFunctions(app, "us-central1");
+  const functions = getFunctions(app, region);
   const firestore = getFirestore(app);
   if (emulator) {
     connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });

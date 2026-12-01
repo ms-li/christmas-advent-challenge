@@ -5,6 +5,7 @@ const { defineSecret } = require("firebase-functions/params");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { DOOR_COUNT, initialGame, selectTask, resolveReward } = require("./game-rules");
 const bank = require("./cards.json");
+const { region } = require("./region.json");
 
 initializeApp();
 const db = getFirestore();
@@ -12,7 +13,7 @@ const inviteLifetimeMs = 24 * 60 * 60 * 1000;
 const levels = ["B1", "B2", "C1"];
 const themes = ["village", "workshop", "food", "winter"];
 const random = () => randomInt(2 ** 32) / 2 ** 32;
-const options = { region: "us-central1", maxInstances: 5 };
+const options = { region, maxInstances: 5 };
 const teacherNotesSecret = defineSecret("ADVENT_TEACHER_NOTES");
 const notesOptions = { ...options, secrets: [teacherNotesSecret] };
 
